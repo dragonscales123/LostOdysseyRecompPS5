@@ -20,7 +20,7 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta** (build 50, [v0.2.0-beta.5](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.1.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. What is left is testing on more consoles and the later discs, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta** (build 50, [v0.2.0-beta.5](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.1.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play has now reached disc 3. What is left is testing on more consoles and on disc 4, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
 Tested on one console (firmware 13.60) with the USA/Europe four-disc set.
 
@@ -29,15 +29,20 @@ Tested on one console (firmware 13.60) with the USA/Europe four-disc set.
 | Boot, menus, movies | Working; the game reaches its first frame in about 3 seconds |
 | Field and battles | Working, rendered fully |
 | Saves | Saving and overwriting work |
-| Disc changes | Disc 1 to disc 2 works, in play and when loading a disc 2 save |
+| Disc changes | Disc 1 to disc 2 and disc 2 to disc 3 work, with no issues after switching; loading a disc 2 save works |
 | Frame rate | 120 FPS at 2560x1440 on a 120 Hz display, 60 FPS on 60 Hz |
 | HDR | HDR10 output with peak-brightness calibration |
 | Controller | DualSense, with PlayStation button prompts |
 | Settings menu | The original game's menu look, HD and European fonts, more languages and button icon sets (from upstream v1.1.0) |
 | Cheats | Debug menu cheats (L1+R1), including Restore HP / MP on save; items given with the cheats show up in the item menu and the sell screen |
-| Long play | Multi-hour sessions on discs 1 and 2 with many area loads, battles and cutscenes, without a crash or freeze |
+| Long play | Played from the start through to disc 3: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
 | Known issues | A few seconds at about 70-80 FPS at the start of a battle |
-| Untested | Discs 3 and 4 |
+| In progress | Disc 3 (reached, being played through) |
+| Untested | Disc 4 |
+
+### Progress: disc 3 reached
+
+A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
 
 ### Latest: build 50
 
