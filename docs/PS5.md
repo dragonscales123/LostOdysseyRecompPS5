@@ -7,15 +7,17 @@ RADV built for the console and linked into the title) and builds with the
 [PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK). No game data,
 Sony code or console firmware is involved; supply your own disc files.
 
-Status (beta, build 47 on LostOdysseyRecomp v1.1.0, 2026-11-01, one console, firmware 13.60, USA/Europe
-discs): boots to the title menu, plays movies, field and battles render fully,
-saves and overwrites saves, changes from disc 1 to disc 2. 120 FPS at
-2560x1440 on a 120 Hz display (60 FPS on 60 Hz), HDR10 output with
-calibration. Multi-hour sessions on discs 1 and 2 with many area loads,
-battles and cutscenes ran without a crash or freeze, with the title heap
-steady at about 0.5-0.7 GiB. Known: a few seconds at about 70-80 FPS at the
-start of a battle (CPU-bound: the game's main thread waits on locks its
-loading threads hold; see `LO_CS_SPIN` below). Discs 3 and 4 are untested.
+Status (beta, build 50 on LostOdysseyRecomp v1.1.0, 2026-11-16, one console, firmware 13.60, USA/Europe
+discs): boots to the title menu in about 3 s, plays movies, field and battles
+render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
+from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
+on a 120 Hz display (60 FPS on 60 Hz), HDR10 output with calibration. A
+playthrough from the start has reached disc 3: multi-hour sessions with many
+area loads, battles and cutscenes ran without a crash or freeze, with the
+title heap steady at about 0.5-0.7 GiB. Known: a few seconds at about 70-80
+FPS at the start of a battle (CPU-bound: the game's main thread waits on locks
+its loading threads hold; see `LO_CS_SPIN` below). Disc 3 is being played
+through; disc 4 is untested.
 
 ## What the port changes
 
@@ -30,11 +32,13 @@ loading threads hold; see `LO_CS_SPIN` below). Discs 3 and 4 are untested.
 | Display | `sce_sys/param.json` declares HDR (`attribute` 0x20000000) and high frame rate and video-out information (`attribute3` 0x44), so the driver offers 119.88 Hz where the TV takes it; the settings menu offers 90/120 FPS only then. HDR10: `ps5/patches/radv-videoout-hdr.patch` (PS5_Mesa `wsi_common_videoout.c`) offers A2B10G10R10/A2R10G10B10 in `HDR10_ST2084` while `sceVideoOutGetOutputStatus` reports HDR (byte 4 = 2, byte 8 bit 0), and registers those swapchains with the PQ formats 0x8100070422000000 / 0x8100070400000000. A console set to HDR "On when supported" keeps its output in HDR10, so a PQ buffer shows as HDR with no mode change. `LO_PS5_VIDEO_PROBE=1` (`os/ps5_video_probe.cpp`) shows SDR and PQ test patterns; `=2` searches the format codes (0x80.. 8-bit, 0x81.. 10-bit) |
 | Menu | rows the console cannot use are hidden and their saved values reset (`settings/menu.cpp` `GraphicsRowHidden`, `SystemRowHidden`; `settings/config.cpp` `Validate`) |
 | Settings | no environment on the console: `LO_*` switches go in `/app0/ps5-env.txt`, one `KEY=VALUE` per line |
-| Diagnostics | `/app0/boot.txt` records each startup step and any crash (signal, `rip`, stack, memory figures). The runtime log gets the title heap and free direct memory every 30 s, and at once when C++ blocks of 256 KiB or more change by 256 MiB, with the code holding the most (`os/ps5_alloc_trace.cpp`; `anchor` gives the load bias) |
+| Diagnostics | `/app0/boot.txt` records each startup step and any crash (signal, `rip`, stack, memory figures). Video startup stages that take 100 ms or more are logged (`gpu/video.cpp`). The runtime log gets the title heap and free direct memory every 30 s, and at once when C++ blocks of 256 KiB or more change by 256 MiB, with the code holding the most (`os/ps5_alloc_trace.cpp`; `anchor` gives the load bias) |
 | Clears | EDRAM clears queue per target until its next use (`gpu/pending_clear.h`); a rectangle already queued with the same value is skipped and a queue of 256 rectangles runs at once. A target cleared every frame of a cutscene and never drawn used to queue one rectangle per frame, until the replay ran the title out of memory or stalled the GPU |
 | Audio | a frame the XMA decoder rejects yields a frame of silence, and parsing resumes at the next packet (`apu/xma.cpp`). A voice that produced nothing never drained, and the guest's audio thread waited on it while holding a lock the main thread needs: 20-80 s freezes on some disc 2 area changes |
 | Disc changes | a read-only disc file opened before `XamSwapDisc` reads the same file on the new disc on its next use (`kernel/io/file_system.cpp` `FollowDiscChange`); the guest keeps some archives open across the change |
 | Saves | a title may not call `lstat` (EPERM) or rely on the SDK's `realpath`, so replacing a save slot checks for links with `readlink` and paths lexically (`kernel/xam.cpp`, `FileSystem::IsSymlink`/`RemoveTree`) |
+| Game data | with no `game/disc1/default.xex` the title logs the path it expects and what `game/` holds, shows a PS5 notification (`sceKernelSendNotificationRequest`, `os/ps5_title.cpp`) and closes; the PC disc importer is not opened, since it needs a working directory the title lacks (the "eboot.bin error" of issue #1). "Prepare shaders again" is hidden from the System menu |
+| Shader store | the 1.8 GB host store (`cache/shaders/shaders_spirv.lostore`) keeps a sidecar index, `<store>.index` (`gpu/shader/shader_store.h`): written after a full scan and used while the store keeps the size it records, so opening the store no longer reads every record header (18.7 s before the first frame, now about 3 s to the title). A store whose size changed is scanned again and the index rewritten |
 | Files | the title folder `/app0` (= `/data/homebrew/<TITLE_ID>/`) is the portable install root: settings, saves, logs, caches, `game/` |
 | Network | none yet (`updater/ps5_http.cpp`): no update check, no pack download, no log upload |
 | Exit | the shell closes the title (`sceSystemServiceLoadExec("exit")`); `exit`, `_exit` and `_Exit` are wrapped at link time |
