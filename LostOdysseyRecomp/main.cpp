@@ -67,6 +67,8 @@ extern char** environ;
 #endif
 #if LO_PLATFORM_PS5
 #include <os/ps5_title.h>
+#include <gpu/shader/builtin_shader_store.h>
+#include <gpu/shader/portable_shader_pack.h>
 #endif
 
 // Runtime entry: set up guest memory, load default.xex and run its entry point
@@ -198,6 +200,10 @@ static int RunGuest(uint32_t entry)
 {
     if (!gpu::g_commandProcessor.Init()) {
         LOG_ERROR("graphics initialization failed; guest not started (see backend selection errors above)");
+#if LO_PLATFORM_PS5
+        os::ps5::Notify("Lost Odyssey: graphics could not start.\nCopy the cache and shaders folders from the shader "
+                        "cache builder again (made for this build), then start the game again.");
+#endif
         return 1;
     }
     XexLoader::StartTimeStampThread();
@@ -659,6 +665,35 @@ int main(int argc, char* argv[])
     settings::ConfigureGameLanguages(gameRoot / "default.xex");
 #if LO_PLATFORM_PS5
     os::ps5::Breadcrumb("main: game data found, settings next");
+    // The console has no shader compiler: the game's shaders and the port's own
+    // come prebuilt from the PC shader cache builder. Without them graphics
+    // cannot start, so say what is missing instead of closing with no message.
+    {
+        std::vector<std::filesystem::path> missing;
+        std::error_code error;
+        const char* packOverride = std::getenv("LO_SHADER_PACK_PATH");
+        const char* cacheOverride = std::getenv("LO_SHADER_CACHE_DIR");
+        const auto pack = packOverride && *packOverride
+            ? std::filesystem::path(packOverride)
+            : executableDirectory / "shaders" / std::string(xenos::portable_pack::FileName);
+        const auto builtins = xenos::cache::BuiltinStorePath(
+            cacheOverride && *cacheOverride ? std::filesystem::path(cacheOverride) : executableDirectory / "cache" / "shaders",
+            xenos::cache::Format::Spirv);
+        for (const auto &path : {pack, builtins})
+            if (!std::filesystem::is_regular_file(path, error) || std::filesystem::file_size(path, error) == 0 || error)
+                missing.push_back(path);
+        if (!missing.empty())
+        {
+            std::string list;
+            for (const auto &path : missing) list += " " + FileSystem::PathUtf8(path);
+            LOG_ERROR("no shaders: missing{}. Run LostOdyssey-PS5-ShaderCacheBuilder on a PC with your discs and copy "
+                      "the cache and shaders folders it makes into {}", list, FileSystem::PathUtf8(executableDirectory));
+            os::ps5::Breadcrumb("main: shaders missing (see the runtime log), closing");
+            os::ps5::Notify("Lost Odyssey: shaders not found.\nRun the shader cache builder on your PC and copy the "
+                            "cache and shaders folders it makes into the title folder, then start the game again.");
+            return 1;
+        }
+    }
 #endif
     os::log_collection::Initialize();
     // The setup window opens only on request (--setup, --setup-only). A first

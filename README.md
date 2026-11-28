@@ -44,9 +44,14 @@ Tested on one console (firmware 13.60) with the USA/Europe four-disc set.
 
 A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
 
-### Latest: build 50
+### Coming in the next release: build 51
 
-- **Starts in about 3 seconds instead of 22.** Opening the 1.8 GB shader store used to read every record one at a time, about 19 seconds before the first frame. The game now keeps a small index next to the store (`shaders_spirv.lostore.index`) and reads that instead. The first launch after copying new shaders builds the index, so it still takes the old time once; every launch after that is fast. If the shader store changes, the index is rebuilt automatically.
+- **A clear message when the shaders are missing.** The console can't compile shaders, so without the `shaders` and `cache` folders from the shader cache builder the game used to close with nothing on screen. It now shows "Lost Odyssey: shaders not found" and the log names the exact files it looked for.
+- If graphics still can't start (for example, a shader cache made for an older build), the game says so in a notification instead of closing silently.
+
+### Latest release: build 50
+
+- **Starts in about 3 seconds instead of 22.** Opening the 1.8 GB shader store used to read every record one at a time, about 19 seconds before the first frame. The game now keeps a small index next to the store (`builtin_v28_spirv.lostore.index`) and reads that instead. The first launch after copying new shaders builds the index, so it still takes the old time once; every launch after that is fast. If the shader store changes, the index is rebuilt automatically.
 - **A clear message instead of a crash when the discs aren't found** (build 48, [issue #1](https://github.com/dragonscales123/LostOdysseyRecompPS5/issues/1)). Without `game/disc1/default.xex` the game used to crash with an "eboot.bin error". It now shows a PS5 notification and closes, and the log names the path it expected and lists what is in `game/`.
 - **"Prepare shaders again" is hidden** from the System menu on PS5: the shaders come prebuilt from the shader cache builder on your PC.
 - **Startup timing in the log:** any startup step that takes over 100 ms is logged, to help with slow-start reports.
@@ -85,6 +90,15 @@ You don't need to compile anything. The only things you add yourself are the sha
 3. **Copy your discs.** Copy your extracted `disc1` to `disc4` folders into `/data/homebrew/PPSA99212/game/` over FTP ([folder layout](#folder-layout) below). Don't use the in-game importer: the console writes slowly from inside a title.
 4. **Play.** Launch **Lost Odyssey** from the home screen.
 
+### Installing from the Recomp Store
+
+The Recomp Store installs the title for you (on whichever drive it picks, for example `/mnt/ext1/homebrew/PPSA99212/`), but two steps are still yours:
+
+1. **Shaders:** the store can't make them. Run the shader cache builder on your PC (step 2 above) and copy the `cache` and `shaders` folders into the folder the store installed to.
+2. **Discs:** finish the disc uploads in the store, or copy `disc1` to `disc4` into that folder's `game/` over FTP.
+
+If either is missing, the game shows "no game data found" or "shaders not found" and closes.
+
 ### Folder layout
 
 When everything is copied, the title folder should look like this:
@@ -101,11 +115,12 @@ When everything is copied, the title folder should look like this:
 ├── licenses/                          ← from the release zip
 │
 ├── shaders/                           ← made by the shader cache builder
-│   └── portable_vk.lospv
+│   ├── portable_vk.lospv
+│   └── pipelines_corpus.bin
 ├── cache/                             ← made by the shader cache builder
 │   └── shaders/
-│       ├── shaders_spirv.lostore
-│       └── shaders_spirv.lostore.index  ← created by the game on first launch
+│       ├── builtin_v28_spirv.lostore
+│       └── builtin_v28_spirv.lostore.index  ← created by the game on first launch
 │
 ├── game/                              ← your own discs (all names lowercase)
 │   ├── disc1/

@@ -7,7 +7,7 @@ RADV built for the console and linked into the title) and builds with the
 [PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK). No game data,
 Sony code or console firmware is involved; supply your own disc files.
 
-Status (beta, build 50 on LostOdysseyRecomp v1.1.0, 2026-11-16, one console, firmware 13.60, USA/Europe
+Status (beta, build 51 on LostOdysseyRecomp v1.1.0, 2026-11-16, one console, firmware 13.60, USA/Europe
 discs): boots to the title menu in about 3 s, plays movies, field and battles
 render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
 from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
@@ -37,8 +37,8 @@ through; disc 4 is untested.
 | Audio | a frame the XMA decoder rejects yields a frame of silence, and parsing resumes at the next packet (`apu/xma.cpp`). A voice that produced nothing never drained, and the guest's audio thread waited on it while holding a lock the main thread needs: 20-80 s freezes on some disc 2 area changes |
 | Disc changes | a read-only disc file opened before `XamSwapDisc` reads the same file on the new disc on its next use (`kernel/io/file_system.cpp` `FollowDiscChange`); the guest keeps some archives open across the change |
 | Saves | a title may not call `lstat` (EPERM) or rely on the SDK's `realpath`, so replacing a save slot checks for links with `readlink` and paths lexically (`kernel/xam.cpp`, `FileSystem::IsSymlink`/`RemoveTree`) |
-| Game data | with no `game/disc1/default.xex` the title logs the path it expects and what `game/` holds, shows a PS5 notification (`sceKernelSendNotificationRequest`, `os/ps5_title.cpp`) and closes; the PC disc importer is not opened, since it needs a working directory the title lacks (the "eboot.bin error" of issue #1). "Prepare shaders again" is hidden from the System menu |
-| Shader store | the 1.8 GB host store (`cache/shaders/shaders_spirv.lostore`) keeps a sidecar index, `<store>.index` (`gpu/shader/shader_store.h`): written after a full scan and used while the store keeps the size it records, so opening the store no longer reads every record header (18.7 s before the first frame, now about 3 s to the title). A store whose size changed is scanned again and the index rewritten |
+| Game data | with no `game/disc1/default.xex` the title logs the path it expects and what `game/` holds, shows a PS5 notification (`sceKernelSendNotificationRequest`, `os/ps5_title.cpp`) and closes; the PC disc importer is not opened, since it needs a working directory the title lacks (the "eboot.bin error" of issue #1). "Prepare shaders again" is hidden from the System menu. Likewise, with no `shaders/portable_vk.lospv` or `cache/shaders/builtin_v28_spirv.lostore` (or the paths `LO_SHADER_PACK_PATH` / `LO_SHADER_CACHE_DIR` name) it logs the missing files and shows a notification, and a graphics start-up failure shows one too: the console has no shader compiler, so graphics cannot start without them |
+| Shader store | the 1.8 GB host store (`cache/shaders/builtin_v28_spirv.lostore`) keeps a sidecar index, `<store>.index` (`gpu/shader/shader_store.h`): written after a full scan and used while the store keeps the size it records, so opening the store no longer reads every record header (18.7 s before the first frame, now about 3 s to the title). A store whose size changed is scanned again and the index rewritten |
 | Files | the title folder `/app0` (= `/data/homebrew/<TITLE_ID>/`) is the portable install root: settings, saves, logs, caches, `game/` |
 | Network | none yet (`updater/ps5_http.cpp`): no update check, no pack download, no log upload |
 | Exit | the shell closes the title (`sceSystemServiceLoadExec("exit")`); `exit`, `_exit` and `_Exit` are wrapped at link time |
