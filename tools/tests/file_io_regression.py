@@ -30,6 +30,7 @@ def between(text: str, begin: str, end: str) -> str:
 COMMON = r'''
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cassert>
 #include <cerrno>
 #include <cstddef>
@@ -63,6 +64,8 @@ struct Range {
         return true;
     }
 };
+// The PS5 port reopens a handle's ranges when the disc changes.
+inline std::vector<Range> RangesFor(const std::filesystem::path&) { return {}; }
 }
 constexpr uint64_t PPC_MEMORY_SIZE = 0x100000000ull;
 constexpr uint32_t STATUS_SUCCESS = 0, STATUS_END_OF_FILE = 0xC0000011u,
@@ -136,11 +139,23 @@ static int HostResize(int fd, off_t length) {
 #define fflush HostFlush
 #define ftruncate HostResize
 #define LOG_WARNING(...) ((void)0)
+#define LOG_INFO(...) ((void)0)
+#define _ftelli64 ftello
 // FileHandle syncs save files before closing; the fixture flushes through HostFlush.
 struct FileSystem {
     static bool SyncFile(FILE* file) { return fflush(file) == 0; }
     static std::string PathUtf8(const std::filesystem::path& path) { return path.string(); }
+    // PS5 port: open handles follow disc changes, and saves are published by rename.
+    static std::filesystem::path GetDiscRoot() { return {}; }
+    static bool ReplaceFile(const std::filesystem::path& temporary, const std::filesystem::path& path,
+                            std::error_code& ec) {
+        std::filesystem::rename(temporary, path, ec);
+        return !ec;
+    }
 };
+static std::atomic<uint32_t> g_discGeneration{0};
+// PS5 port: Restore HP / MP on save hears about each save written.
+namespace debug_menu { inline void NotifySaveWritten() {} }
 static std::filesystem::path g_gameRoot;
 static uint64_t ToFileTime(std::filesystem::file_time_type) { return 123; }
 '''

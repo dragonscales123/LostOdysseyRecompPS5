@@ -7,7 +7,7 @@ RADV built for the console and linked into the title) and builds with the
 [PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK). No game data,
 Sony code or console firmware is involved; supply your own disc files.
 
-Status (beta, build 51 on LostOdysseyRecomp v1.1.0, 2026-11-16, one console, firmware 13.60, USA/Europe
+Status (beta, build 52 on LostOdysseyRecomp v1.2.0, 2026-11-29, one console, firmware 13.60, USA/Europe
 discs): boots to the title menu in about 3 s, plays movies, field and battles
 render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
 from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
@@ -133,6 +133,7 @@ runtime log's first lines list the switches it read.
 | `LO_GUEST_CLOCK=0` | the guest clock (`mftb`, `KeTimeStampBundle`) behind one mutex and `clock_gettime`, as before; the default reads the TSC without a lock while the game runs at 1x (`debug/fast_forward.h`) |
 | `LO_PS5_MMAP_THRESHOLD_MB=<n>` | blocks of n MiB or more get a heap segment of their own (dlmalloc's default 256 KiB); the title heap holds at most 1024 segments. Off by default |
 | `LO_PS5_PIN=0/1/2` | guest worker threads kept off the first CPU (1, default), and the main thread held there (2) (`os/ps5_title.cpp`) |
+| `LO_TEXTURE_CACHE_LIMIT_MIB=<n>` | texture cache budget (upstream #759): textures unused for a while are released once the cache passes three quarters of n MiB. Upstream turns the budget on only with texture replacements, but on the console the cache of an unmodded game also only grows (800 MiB after two hours, build 52), so the shipped `ps5-env.txt` sets 1536. `0` = no limit |
 | `LO_PS5_VIDEO_PROBE=1/2` | the HDR display probe instead of the game |
 | `PS5_VIDEOOUT_HDR=0` | RADV offers no HDR formats |
 

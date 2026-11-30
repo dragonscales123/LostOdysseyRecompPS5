@@ -62,6 +62,10 @@ void Store32(uint8_t* base,uint32_t p,uint32_t v) { for(int i=0;i<4;++i)base[p+i
 unsigned checks=0,saves=0,applies=0,closes=0,consents=0;
 void Check(bool v,const char* message) { ++checks;if(!v){fprintf(stderr,"FAIL: %s\n",message);std::exit(1);} }
 struct FileSystem { static std::filesystem::path GetGameRoot(){return {};} };
+// The frame-rate choices ask SDL for the display's refresh rate (0 = unknown).
+struct SDL_DisplayMode { float refresh_rate = 0.0f; };
+inline uint32_t SDL_GetPrimaryDisplay() { return 0; }
+inline const SDL_DisplayMode* SDL_GetDesktopDisplayMode(uint32_t) { return nullptr; }
 namespace hid {
 bool playStationPrompts = false;
 bool UsesPlayStationPrompts() { return playStationPrompts; }
