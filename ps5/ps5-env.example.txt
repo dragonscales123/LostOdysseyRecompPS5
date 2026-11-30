@@ -12,5 +12,11 @@
 # it sleeps (default 2500; 0 = sleep at once).
 #LO_CS_SPIN=2500
 
+# Most textures the game uploads stay in video memory, so over a long session
+# the cache keeps growing (about 800 MiB after two hours). This keeps it under
+# 1536 MiB: textures no draw has used for a while are released and made again
+# when they return. 0 = no limit.
+LO_TEXTURE_CACHE_LIMIT_MIB=1536
+
 # HDR display probe instead of the game (results in boot.txt, then it quits).
 #LO_PS5_VIDEO_PROBE=1

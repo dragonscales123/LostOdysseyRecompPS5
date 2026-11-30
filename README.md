@@ -20,9 +20,9 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta** (build 50, [v0.2.0-beta.5](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.1.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play has now reached disc 3. What is left is testing on more consoles and on disc 4, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta** (build 52, [v0.2.0-beta.6](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 3, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
-Tested on one console (firmware 13.60) with the USA/Europe four-disc set.
+Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
 | Area | State |
 | :--- | :--- |
@@ -44,12 +44,14 @@ Tested on one console (firmware 13.60) with the USA/Europe four-disc set.
 
 A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
 
-### Coming in the next release: build 51
+### Latest: build 52 (v0.2.0-beta.6)
 
-- **A clear message when the shaders are missing.** The console can't compile shaders, so without the `shaders` and `cache` folders from the shader cache builder the game used to close with nothing on screen. It now shows "Lost Odyssey: shaders not found" and the log names the exact files it looked for.
-- If graphics still can't start (for example, a shader cache made for an older build), the game says so in a notification instead of closing silently.
+- **Based on upstream v1.2.0:** texture memory budget (upstream #759), a fix for a recompiled game routine (#738), a new Skip battle animation option in Debug menu → Cheats → Battle, and renderer fixes.
+- **Texture cache limit on by default.** Over a long session the texture cache kept growing and never released anything (about 800 MB after two hours). The shipped `ps5-env.txt` now sets `LO_TEXTURE_CACHE_LIMIT_MIB=1536`. When updating, copy the new `ps5-env.txt` too, or add that line to yours.
+- **A clear message when the shaders are missing** (from build 51): "Lost Odyssey: shaders not found" instead of closing with nothing on screen. If graphics still can't start, a notification says so.
+- The shader pack is unchanged, so existing `shaders` and `cache` folders keep working.
 
-### Latest release: build 50
+### Build 50
 
 - **Starts in about 3 seconds instead of 22.** Opening the 1.8 GB shader store used to read every record one at a time, about 19 seconds before the first frame. The game now keeps a small index next to the store (`builtin_v28_spirv.lostore.index`) and reads that instead. The first launch after copying new shaders builds the index, so it still takes the old time once; every launch after that is fast. If the shader store changes, the index is rebuilt automatically.
 - **A clear message instead of a crash when the discs aren't found** (build 48, [issue #1](https://github.com/dragonscales123/LostOdysseyRecompPS5/issues/1)). Without `game/disc1/default.xex` the game used to crash with an "eboot.bin error". It now shows a PS5 notification and closes, and the log names the path it expected and lists what is in `game/`.
@@ -83,7 +85,7 @@ Download both files from the **[Releases page](https://github.com/dragonscales12
 
 You don't need to compile anything. The only things you add yourself are the shaders, which the builder makes for you, and your discs.
 
-**You need:** a PS5 that runs homebrew titles (tested on firmware 13.60) with an enabler for fake-signed titles and ShadowMountPlus loaded, FTP access to the console, and a Windows or Linux PC with your extracted Lost Odyssey discs (one folder holding `disc1` to `disc4`).
+**You need:** a PS5 that runs homebrew titles (tested on firmware 13.60 and 13.42) with an enabler for fake-signed titles and ShadowMountPlus loaded, FTP access to the console, and a Windows or Linux PC with your extracted Lost Odyssey discs (one folder holding `disc1` to `disc4`).
 
 1. **Copy the title.** Unzip `LostOdyssey-PS5.zip` and copy its `PPSA99212` folder to `/data/homebrew/PPSA99212/` on the PS5.
 2. **Make the shaders.** Unzip the shader cache builder on your PC and run it on your disc folder (Windows: double-click `Build PS5 shader cache.bat`; its `README.txt` has the details). It downloads the game's shader pack from the upstream project and builds the rest from your discs, in 30-90 minutes. Copy the `cache` and `shaders` folders it makes into `/data/homebrew/PPSA99212/`.
