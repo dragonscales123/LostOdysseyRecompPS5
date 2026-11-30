@@ -116,6 +116,8 @@ const wchar_t* RequestMapJump(const char*) { return nullptr; }
 MapInfo GetMapInfo() { return {}; }
 bool SaveAnywhereEnabled() { return g_saveAnywhere.load(); }
 void SetSaveAnywhereEnabled(bool enabled) { g_saveAnywhere = enabled; }
+bool HealOnSaveEnabled() { return false; }
+void SetHealOnSaveEnabled(bool) {}
 void RequestPartySwitch() {}
 settings::EncounterRate GetEncounterRate() { return g_encounterRate.load(); }
 void SetEncounterRate(settings::EncounterRate rate) { g_encounterRate = rate; g_everyStep = false; }
@@ -393,8 +395,8 @@ int main(int argc, char** argv)
 
     debug_menu::HandleInput(debug_menu::InputAction::Cancel); // Dismiss picker
     debug_menu::HandleInput(debug_menu::InputAction::PrevCategory);
-    for(int i=0;i<9;++i) debug_menu::HandleInput(debug_menu::InputAction::Down);
-    debug_menu::HandleInput(debug_menu::InputAction::Confirm); // Row 9: memory edits confirmation
+    for(int i=0;i<10;++i) debug_menu::HandleInput(debug_menu::InputAction::Down);
+    debug_menu::HandleInput(debug_menu::InputAction::Confirm); // Row 10: memory edits confirmation (row 9 is Restore HP / MP on save)
     g_playStation = false;
     const auto confirmReference = renderFrame();
     g_playStation = true;
