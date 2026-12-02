@@ -141,7 +141,7 @@ void StartGuestSampler()
                         else
                         {
                             ++t.waits[fmt::format("{}@{:#x}", st->what, st->object)];
-                            if (st->what[0] == 'R' && st->object >= 0x1000 && st->object < 0x7C000000) // RtlEnterCriticalSection
+                            if (st->what[0] == 'R' && st->object >= 0x1000 && st->object <= 0xFFFFFFE0u) // RtlEnterCriticalSection (image .data locks sit at 0x8xxxxxxx)
                                 ++t.owners[*reinterpret_cast<be<uint32_t>*>(g_memory.Translate(st->object + 0x18))];
                         }
                         t.pcr = st->ctx->r13.u32;
