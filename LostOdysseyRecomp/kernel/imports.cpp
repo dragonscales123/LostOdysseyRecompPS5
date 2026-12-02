@@ -2,6 +2,8 @@
 #include <stdafx.h>
 #include <settings/config.h>
 #include <vector>
+#include <bit>
+#include <chrono>
 #include <ctime>
 #include <algorithm>
 #include <unordered_map>
@@ -74,6 +76,102 @@ struct ThreadWaitStateGuard
         }
     }
 };
+
+// LO_PROFILE=1 also times every guest critical section: for each lock, the
+// acquire sites (guest return address of the RtlEnterCriticalSection call),
+// how long each site held the lock and waited for it, and which threads (by
+// PCR) held it. The sampler logs the worst locks once a second.
+namespace lockprof
+{
+static bool Enabled()
+{
+    static const bool on = [] { const char* env = getenv("LO_PROFILE"); return env && env[0] == '1'; }();
+    return on;
+}
+static uint64_t NowNs()
+{
+    return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+struct Site { uint64_t count = 0, holdNs = 0, maxHoldNs = 0, waitNs = 0, maxWaitNs = 0, contended = 0; };
+struct Held { uint32_t cs, lr; uint64_t start; };
+static std::mutex g_mutex;
+static std::unordered_map<uint64_t, Site> g_sites;      // (cs << 32) | acquire lr
+static std::unordered_map<uint64_t, uint64_t> g_holders; // (cs << 32) | holder pcr -> hold ns
+static thread_local std::vector<Held> t_held;
+
+static void Acquired(uint32_t cs, uint32_t lr, uint64_t waitedNs, uint64_t now)
+{
+    t_held.push_back({cs, lr, now});
+    std::lock_guard lock(g_mutex);
+    auto& site = g_sites[(uint64_t(cs) << 32) | lr];
+    ++site.count;
+    site.waitNs += waitedNs;
+    site.maxWaitNs = std::max(site.maxWaitNs, waitedNs);
+    if (waitedNs > 2000) ++site.contended;
+}
+static void Released(uint32_t cs, uint32_t pcr)
+{
+    const uint64_t now = NowNs();
+    for (size_t i = t_held.size(); i-- > 0;)
+    {
+        if (t_held[i].cs != cs) continue;
+        const Held held = t_held[i];
+        t_held.erase(t_held.begin() + i);
+        const uint64_t hold = now - held.start;
+        std::lock_guard lock(g_mutex);
+        auto& site = g_sites[(uint64_t(cs) << 32) | held.lr];
+        site.holdNs += hold;
+        site.maxHoldNs = std::max(site.maxHoldNs, hold);
+        g_holders[(uint64_t(cs) << 32) | pcr] += hold;
+        return;
+    }
+}
+static void Report()
+{
+    std::unordered_map<uint64_t, Site> sites;
+    std::unordered_map<uint64_t, uint64_t> holders;
+    {
+        std::lock_guard lock(g_mutex);
+        sites.swap(g_sites);
+        holders.swap(g_holders);
+    }
+    struct Lock { uint64_t holdNs = 0, waitNs = 0, count = 0, contended = 0; };
+    std::unordered_map<uint32_t, Lock> locks;
+    for (auto& [key, site] : sites)
+    {
+        auto& l = locks[uint32_t(key >> 32)];
+        l.holdNs += site.holdNs; l.waitNs += site.waitNs; l.count += site.count; l.contended += site.contended;
+    }
+    std::vector<std::pair<uint64_t, uint32_t>> worst;
+    for (auto& [cs, l] : locks) worst.emplace_back(l.waitNs + l.holdNs / 4, cs);
+    std::sort(worst.begin(), worst.end(), std::greater<>());
+    if (worst.size() > 5) worst.resize(5);
+    for (auto& [score, cs] : worst)
+    {
+        const auto& l = locks[cs];
+        if (l.waitNs < 1000000 && l.holdNs < 20000000) continue; // under 1 ms waited and 20 ms held
+        std::vector<std::pair<uint64_t, uint32_t>> bySite;
+        for (auto& [key, site] : sites) if (uint32_t(key >> 32) == cs) bySite.emplace_back(site.holdNs + site.waitNs, uint32_t(key));
+        std::sort(bySite.begin(), bySite.end(), std::greater<>());
+        if (bySite.size() > 4) bySite.resize(4);
+        std::string siteText;
+        for (auto& [ns, lr] : bySite)
+        {
+            const auto& site = sites[(uint64_t(cs) << 32) | lr];
+            siteText += fmt::format(" | site {:#x}: n={} held={:.1f}ms max={}us waited={:.1f}ms max={}us",
+                lr, site.count, site.holdNs / 1e6, site.maxHoldNs / 1000, site.waitNs / 1e6, site.maxWaitNs / 1000);
+        }
+        std::vector<std::pair<uint64_t, uint32_t>> byHolder;
+        for (auto& [key, ns] : holders) if (uint32_t(key >> 32) == cs) byHolder.emplace_back(ns, uint32_t(key));
+        std::sort(byHolder.begin(), byHolder.end(), std::greater<>());
+        if (byHolder.size() > 3) byHolder.resize(3);
+        std::string holderText;
+        for (auto& [ns, pcr] : byHolder) holderText += fmt::format(" pcr={:#x}:{:.1f}ms", pcr, ns / 1e6);
+        LOG_INFO("lock cs={:#x} acquires={} contended={} held={:.1f}ms waited={:.1f}ms holders:{}{}",
+            cs, l.count, l.contended, l.holdNs / 1e6, l.waitNs / 1e6, holderText, siteText);
+    }
+}
+}
 
 // LO_PROFILE=1: a host thread samples every guest thread each millisecond
 // (its wait state, or its live guest return address plus three callers when
@@ -211,6 +309,7 @@ void StartGuestSampler()
                     LOG_INFO("profile tid={:#x} pcr={:#x} samples={} states:{} lr:{}{}{}", tid, t.pcr, t.total, states, lrs, stacks,
                              waits.empty() ? std::string() : " | waits:" + waits);
                 }
+                lockprof::Report();
                 samples.clear();
                 window = now;
                 ticks = 0;
@@ -580,19 +679,39 @@ static void RtlInitializeCriticalSectionAndSpinCount(XRTL_CRITICAL_SECTION* cs, 
     cs->OwningThread = 0;
 }
 
+static bool FirstLevel(const XRTL_CRITICAL_SECTION* cs)
+{
+    return GuestCriticalSection::Encode(std::bit_cast<uint32_t>(cs->RecursionCount)) == 1;
+}
+
 static void RtlEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
-    WaitScope scope("RtlEnterCriticalSection", g_memory.MapVirtual(cs));
+    const uint32_t address = g_memory.MapVirtual(cs);
+    WaitScope scope("RtlEnterCriticalSection", address);
+    if (!lockprof::Enabled())
+    {
+        GuestCriticalSection::Enter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32);
+        return;
+    }
+    const uint32_t lr = uint32_t(g_ppcContext->lr);
+    const uint64_t start = lockprof::NowNs();
     GuestCriticalSection::Enter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32);
+    const uint64_t now = lockprof::NowNs();
+    if (FirstLevel(cs)) lockprof::Acquired(address, lr, now - start, now);
 }
 
 static bool RtlTryEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
-    return GuestCriticalSection::TryEnter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32);
+    const bool entered = GuestCriticalSection::TryEnter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32);
+    if (entered && lockprof::Enabled() && FirstLevel(cs))
+        lockprof::Acquired(g_memory.MapVirtual(cs), uint32_t(g_ppcContext->lr), 0, lockprof::NowNs());
+    return entered;
 }
 
 static void RtlLeaveCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
+    if (lockprof::Enabled() && FirstLevel(cs))
+        lockprof::Released(g_memory.MapVirtual(cs), g_ppcContext->r13.u32);
     GuestCriticalSection::Leave(cs->RecursionCount, cs->OwningThread);
 }
 
