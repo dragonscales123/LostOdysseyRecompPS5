@@ -113,6 +113,11 @@ void StartGuestSampler()
                 std::map<std::string, uint32_t> states;
                 std::unordered_map<uint32_t, uint32_t> lrs;
                 std::unordered_map<std::string, uint32_t> stacks;
+                // Blocked samples by what and object; for critical sections, by
+                // the owning thread's PCR (the r13 value threads print as pcr=).
+                std::unordered_map<std::string, uint32_t> waits;
+                std::unordered_map<uint32_t, uint32_t> owners;
+                uint32_t pcr = 0;
             };
             std::map<uint32_t, ThreadSamples> samples;
             auto window = std::chrono::steady_clock::now();
@@ -133,6 +138,13 @@ void StartGuestSampler()
                         ++t.total;
                         const bool running = st->what[0] == 'r';
                         if (running) { ++t.running; ++t.lrs[uint32_t(st->ctx->lr)]; }
+                        else
+                        {
+                            ++t.waits[fmt::format("{}@{:#x}", st->what, st->object)];
+                            if (st->what[0] == 'R' && st->object >= 0x1000 && st->object < 0x7C000000) // RtlEnterCriticalSection
+                                ++t.owners[*reinterpret_cast<be<uint32_t>*>(g_memory.Translate(st->object + 0x18))];
+                        }
+                        t.pcr = st->ctx->r13.u32;
                         ++t.states[running ? "run" : st->what];
                         ++t.stacks[SampleGuestStack(*st)];
                     }
@@ -148,6 +160,26 @@ void StartGuestSampler()
                 for (auto& [tid, t] : samples) busiest.emplace_back(t.running, tid);
                 std::sort(busiest.begin(), busiest.end(), std::greater<>());
                 if (busiest.size() > 4) busiest.resize(4);
+                // Also the most blocked threads (a stalled main thread runs little
+                // and never ranks among the busiest), blocked at least a fifth of
+                // the window, waits on idle sleeps aside.
+                {
+                    std::vector<std::pair<uint32_t, uint32_t>> blocked;
+                    for (auto& [tid, t] : samples)
+                    {
+                        uint32_t n = 0;
+                        for (auto& [what, count] : t.states)
+                            if (what != "run" && what != "KeDelayExecutionThread") n += count;
+                        if (n * 5 >= t.total && n) blocked.emplace_back(n, tid);
+                    }
+                    std::sort(blocked.begin(), blocked.end(), std::greater<>());
+                    for (size_t i = 0, added = 0; i < blocked.size() && added < 4; i++)
+                    {
+                        if (std::any_of(busiest.begin(), busiest.end(), [&](auto& b) { return b.second == blocked[i].second; })) continue;
+                        busiest.emplace_back(samples[blocked[i].second].running, blocked[i].second);
+                        added++;
+                    }
+                }
                 auto percent = [](uint32_t count, uint32_t total) { return total ? count * 100 / total : 0; };
                 for (auto& [running, tid] : busiest)
                 {
@@ -165,7 +197,19 @@ void StartGuestSampler()
                     std::sort(top.begin(), top.end(), [](auto& a, auto& b) { return a.first > b.first; });
                     if (top.size() > 3) top.resize(3);
                     for (auto& [count, key] : top) stacks += fmt::format(" | {}% {}", percent(count, t.total), key);
-                    LOG_INFO("profile tid={:#x} samples={} states:{} lr:{}{}", tid, t.total, states, lrs, stacks);
+                    std::string waits;
+                    std::vector<std::pair<uint32_t, std::string>> topWait;
+                    for (auto& [key, count] : t.waits) topWait.emplace_back(count, key);
+                    std::sort(topWait.begin(), topWait.end(), [](auto& a, auto& b) { return a.first > b.first; });
+                    if (topWait.size() > 3) topWait.resize(3);
+                    for (auto& [count, key] : topWait) waits += fmt::format(" {}:{}%", key, percent(count, t.total));
+                    std::vector<std::pair<uint32_t, uint32_t>> topOwner;
+                    for (auto& [owner, count] : t.owners) topOwner.emplace_back(count, owner);
+                    std::sort(topOwner.begin(), topOwner.end(), std::greater<>());
+                    if (topOwner.size() > 3) topOwner.resize(3);
+                    for (auto& [count, owner] : topOwner) waits += fmt::format(" owner={:#x}:{}%", owner, percent(count, t.total));
+                    LOG_INFO("profile tid={:#x} pcr={:#x} samples={} states:{} lr:{}{}{}", tid, t.pcr, t.total, states, lrs, stacks,
+                             waits.empty() ? std::string() : " | waits:" + waits);
                 }
                 samples.clear();
                 window = now;
