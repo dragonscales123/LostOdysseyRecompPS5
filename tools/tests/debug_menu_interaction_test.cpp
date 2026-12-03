@@ -129,6 +129,8 @@ void SetEncounterRate(settings::EncounterRate rate)
 }
 bool BattleExpDoubleEnabled() { return g_mock.battleExpDouble; }
 void SetBattleExpDoubleEnabled(bool enabled) { g_mock.battleExpDouble = enabled; }
+bool BattleHealEnabled() { return false; }
+void SetBattleHealEnabled(bool) {}
 bool HealOnSaveEnabled() { return g_mock.healOnSave; }
 void SetHealOnSaveEnabled(bool enabled) { g_mock.healOnSave = enabled; }
 void NotifySaveWritten() {}

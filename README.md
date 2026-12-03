@@ -20,7 +20,7 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta** (build 52, [v0.2.0-beta.6](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 3, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta** (build 61, [v0.2.0-beta.7](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 3, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
 Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
@@ -34,7 +34,7 @@ Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four dis
 | HDR | HDR10 output with peak-brightness calibration |
 | Controller | DualSense, with PlayStation button prompts |
 | Settings menu | The original game's menu look, HD and European fonts, more languages and button icon sets (from upstream v1.1.0) |
-| Cheats | Debug menu cheats (L1+R1), including Restore HP / MP on save; items given with the cheats show up in the item menu and the sell screen |
+| Cheats | Debug menu cheats (L1+R1), including Restore HP / MP on save and Full heal after every action in battle; items given with the cheats show up in the item menu and the sell screen |
 | Long play | Played from the start through to disc 3: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
 | Known issues | A few seconds at about 70-80 FPS at the start of a battle |
 | In progress | Disc 3 (reached, being played through) |
@@ -44,7 +44,13 @@ Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four dis
 
 A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
 
-### Latest: build 52 (v0.2.0-beta.6)
+### Latest: build 61 (v0.2.0-beta.7)
+
+- **New cheat: Full heal after every action.** In Debug menu (L1+R1) → Cheats → Battle. After every action in battle, everyone still standing goes back to full HP and MP. Knocked-out members still need an Angel Plume or a spell, and a single hit bigger than a member's HP can still knock them out.
+- **Shorter freeze at battle start with Skip battle animation set to Always.** The game used to drop to 4–8 FPS for 2–3 seconds as a battle began. It's now one brief dip. Skipping the intro removes the animation that normally hides that loading, so a small hitch can remain.
+- Same shader pack and `ps5-env.txt` as beta.6: only `eboot.bin` needs replacing.
+
+### Build 52 (v0.2.0-beta.6)
 
 - **Based on upstream v1.2.0:** texture memory budget (upstream #759), a fix for a recompiled game routine (#738), a new Skip battle animation option in Debug menu → Cheats → Battle, and renderer fixes.
 - **Texture cache limit on by default.** Over a long session the texture cache kept growing and never released anything (about 800 MB after two hours). The shipped `ps5-env.txt` now sets `LO_TEXTURE_CACHE_LIMIT_MIB=1536`. When updating, copy the new `ps5-env.txt` too, or add that line to yours.
@@ -160,6 +166,7 @@ When everything is copied, the title folder should look like this:
 - **120 FPS:** use a 120 Hz display and choose 120 in Graphics → Frame rate.
 - **HDR:** set the PS5 to HDR "On when supported", then turn on HDR in Graphics.
 - **Restore HP / MP on save:** press **L1+R1** for the debug menu, open **Cheats**, and turn it on in Quick tools. The party's HP and MP refill after every save.
+- **Full heal in battle:** in the same menu, **Cheats → Battle → Full heal after every action** keeps the party at full HP and MP during battles.
 - **Missing cheat items:** if an item you gave yourself with an older build doesn't show in your item menu, set its quantity again from the cheat menu.
 - **Optional switches** go in `ps5-env.txt` next to `eboot.bin`; [docs/PS5.md](docs/PS5.md#switches-ps5-envtxt) lists them.
 

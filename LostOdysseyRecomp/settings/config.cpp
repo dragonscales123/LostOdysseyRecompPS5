@@ -339,6 +339,8 @@ Config Read()
             value.healOnSave = number == 1;
         else if (key == "battle_intro_skip" && number <= 2)
             value.battleIntroSkip = BattleIntroSkip(number);
+        else if (key == "battle_heal_each_turn" && number <= 1)
+            value.battleHealEachTurn = number == 1;
         else if (key == "fast_forward" && number <= 1)
             value.fastForward = number == 1;
         else if (key == "fast_forward_mode")
@@ -450,6 +452,7 @@ void PreviewConfig(const Config &value)
     merged.battleExpDouble = Current().battleExpDouble;
     merged.healOnSave = Current().healOnSave;
     merged.battleIntroSkip = Current().battleIntroSkip;
+    merged.battleHealEachTurn = Current().battleHealEachTurn;
     CopyFastForward(merged, Current());
     merged.menuAnimationRate = Current().menuAnimationRate;
     merged.audioOutput = Current().audioOutput;
@@ -541,6 +544,7 @@ static bool WriteConfig(const Config &value)
            << "\nbattle_exp_double=" << (value.battleExpDouble ? 1 : 0)
            << "\nheal_on_save=" << (value.healOnSave ? 1 : 0)
            << "\nbattle_intro_skip=" << uint32_t(value.battleIntroSkip)
+           << "\nbattle_heal_each_turn=" << (value.battleHealEachTurn ? 1 : 0)
            << "\nfast_forward=" << (value.fastForward ? 1 : 0)
            << "\nfast_forward_mode=" << value.fastForwardMode
            << "\nfast_forward_button=" << value.fastForwardButton
@@ -575,6 +579,7 @@ bool SaveConfig(const Config &requested)
     value.battleExpDouble = Current().battleExpDouble;
     value.healOnSave = Current().healOnSave;
     value.battleIntroSkip = Current().battleIntroSkip;
+    value.battleHealEachTurn = Current().battleHealEachTurn;
     CopyFastForward(value, Current());
     value.menuAnimationRate = Current().menuAnimationRate;
     value.audioOutput = Current().audioOutput;
@@ -672,6 +677,15 @@ bool SaveBattleIntroSkip(BattleIntroSkip mode)
     persisted.battleIntroSkip = ValidBattleIntroSkip(mode);
     if (!WriteConfig(persisted)) return false;
     Current().battleIntroSkip = persisted.battleIntroSkip;
+    return true;
+}
+bool SaveBattleHeal(bool enabled)
+{
+    std::lock_guard lock(mutex);
+    auto persisted = Read();
+    persisted.battleHealEachTurn = enabled;
+    if (!WriteConfig(persisted)) return false;
+    Current().battleHealEachTurn = enabled;
     return true;
 }
 bool SaveFastForward(bool enabled, uint32_t mode, uint32_t rate, bool keepAudioPitch, uint32_t button)

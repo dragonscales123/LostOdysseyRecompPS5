@@ -5,6 +5,7 @@
 #include "battle_exp.h"
 #include "heal_on_save.h"
 #include "battle_intro_skip_setting.h"
+#include "battle_heal.h"
 #include "../host_ui/rasterizer.h"
 #include "../settings/config.h"
 #include "controller_hint.h"
@@ -42,6 +43,10 @@ inline unsigned EncounterRateIndex() {
 }
 inline constexpr const wchar_t* BattleExpLabel[] = {L"Battle EXP ×2",L"战斗 EXP ×2"};
 inline constexpr const wchar_t* BattleIntroSkipLabel[] = {L"Skip battle animation",L"跳过战斗动画"};
+inline constexpr const wchar_t* BattleHealLabel[] = {L"Full heal after every action",L"每次行动后完全恢复"};
+inline constexpr const wchar_t* BattleHealHelp[] = {
+    L"After every action in battle, the party's HP and MP refill. Knocked-out members still need an item or spell.",
+    L"战斗中每次行动后，队伍 HP 与 MP 回满。倒下的成员仍需道具或魔法复活。"};
 // Indexed by settings::BattleIntroSkip.
 inline constexpr const wchar_t* BattleIntroSkipValues[][2] = {
     {L"Off",L"关闭"}, {L"Press to skip",L"按键跳过"}, {L"Always",L"总是跳过"}};
@@ -79,7 +84,7 @@ struct Model {
     Request request;
     std::wstring notice;
     unsigned menuAnimationRate=1;
-    unsigned Rows() const { constexpr unsigned rows[]={14,8,6,5,7,2,2}; return rows[category]; }
+    unsigned Rows() const { constexpr unsigned rows[]={14,8,6,5,7,3,2}; return rows[category]; }
     void ChangeCategory(int direction) { category=Wrap(category,direction,unsigned(std::size(Categories))); row=0; }
     std::span<const cheats::data::Entry> EquipmentList() const {
         if (equipmentSlot==0) return cheats::data::Weapons;
@@ -237,6 +242,7 @@ struct Model {
         } else if(category==BattleCategory) {
             if(row==1) debug_menu::SetBattleIntroSkip(settings::BattleIntroSkip(Wrap(unsigned(debug_menu::GetBattleIntroSkip()),
                 direction,unsigned(std::size(BattleIntroSkipValues)))));
+            else if(row==2) debug_menu::SetBattleHealEnabled(!debug_menu::BattleHealEnabled());
         } else if(category==DeveloperCategory && row==1 && activate) {
             const auto s=cheats::session.Get();
             if(s.editorRequested)cheats::session.SetEditor(false);
@@ -359,6 +365,7 @@ inline void Render(host_ui::Rasterizer& r,const Model& m,bool zh,int x,int y,int
         row(6,zh ? L"设为场景角色（实验性）" : L"Set field character (experimental)",L"",writable);
     } else if(m.category==BattleCategory) {
         row(1,BattleIntroSkipLabel[zh],BattleIntroSkipValues[unsigned(debug_menu::GetBattleIntroSkip())][zh]);
+        row(2,BattleHealLabel[zh],debug_menu::BattleHealEnabled() ? L"ON":L"OFF");
     } else if(m.category==DeveloperCategory) {
         row(1,zh ? L"原版场景编辑器" : L"Retail field editor",s.editorRequested ? (s.editorApplied ? L"ON":L"PENDING") : (s.editorApplied ? L"STOPPING":L"OFF"),writable);
         drawText(rx+12,y+94,zh ? L"实验性：LT + RT 尝试打开原版 EDIT MENU" : L"Experimental: try LT + RT for retail EDIT MENU",rw-24,gold);
@@ -396,6 +403,7 @@ inline void Render(host_ui::Rasterizer& r,const Model& m,bool zh,int x,int y,int
         : (playStation && m.category==2)
         ? (zh ? L"选择物品：按确定键打开可翻页列表；修改后在游戏内整理物品以刷新。"
               : L"Choose item: Confirm opens a paged list. Sort the inventory once to refresh.")
+        : (m.category==BattleCategory && m.row==2) ? BattleHealHelp[zh]
         : hints[m.category][zh],width,muted);
     std::wstring status=ResultText(s.result,zh);
     if(s.available) {

@@ -199,6 +199,7 @@ struct Config
     bool battleExpDouble = false; // Debug-only battle reward preference.
     bool healOnSave = false; // Debug-menu quick tool: refill the party's HP and MP after each save.
     BattleIntroSkip battleIntroSkip = BattleIntroSkip::Off; // Debug-only battle intro skip.
+    bool battleHealEachTurn = false; // Debug-menu battle cheat: full HP/MP for the party at each command menu.
     // Debug-menu fast-forward, persisted like saveAnywhere: switch, 0 Hold / 1 Toggle,
     // multiplier (one of debug_menu::fast_forward::Rates).
     bool fastForward = false;
@@ -219,6 +220,7 @@ bool SaveEncounterRate(EncounterRate rate);
 bool SaveBattleExpDouble(bool enabled);
 bool SaveHealOnSave(bool enabled);
 bool SaveBattleIntroSkip(BattleIntroSkip mode);
+bool SaveBattleHeal(bool enabled);
 bool SaveFastForward(bool enabled, uint32_t mode, uint32_t rate, bool keepAudioPitch, uint32_t button);
 bool SaveMenuAnimationRate(uint32_t rate);
 // Cheap, thread-safe read for the camp-menu tween hook.

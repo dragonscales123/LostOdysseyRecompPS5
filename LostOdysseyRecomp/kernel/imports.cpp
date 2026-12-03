@@ -538,6 +538,13 @@ static void RtlInitializeCriticalSectionAndSpinCount(XRTL_CRITICAL_SECTION* cs, 
 
 static void RtlEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
+    // Free or already ours: take it at once. Recording a wait state reads the
+    // clock, which costs far more on the console than taking a free lock, and
+    // the game's streaming thread takes its two locks over 100,000 times a
+    // second in a battle load (build 54's lock timing): half its time went to
+    // this bookkeeping and the first frames of those battles nearly froze.
+    if (GuestCriticalSection::TryEnter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32))
+        return;
     WaitScope scope("RtlEnterCriticalSection", g_memory.MapVirtual(cs));
     GuestCriticalSection::Enter(cs->RecursionCount, cs->OwningThread, g_ppcContext->r13.u32);
 }
