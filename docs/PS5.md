@@ -7,7 +7,7 @@ RADV built for the console and linked into the title) and builds with the
 [PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK). No game data,
 Sony code or console firmware is involved; supply your own disc files.
 
-Status (beta, build 52 on LostOdysseyRecomp v1.2.0, 2026-11-29, one console, firmware 13.60, USA/Europe
+Status (beta, build 61 on LostOdysseyRecomp v1.2.0, 2026-12-02, one console, firmware 13.60, USA/Europe
 discs): boots to the title menu in about 3 s, plays movies, field and battles
 render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
 from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
