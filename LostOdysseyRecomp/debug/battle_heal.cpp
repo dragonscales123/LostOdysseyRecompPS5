@@ -86,17 +86,38 @@ void debug_menu::ApplyBattleHeal(uint8_t* base)
             if (maxHp != m.maxHp || LoadF32(base, start + RecordMaxMp) != m.maxMp) continue;
             const float hp = LoadF32(base, start + RecordHp), mp = LoadF32(base, start + RecordMp);
             if (!(hp >= 0 && hp <= m.maxHp) || !(mp >= 0 && mp <= m.maxMp)) continue;
+            m.found = true;
+            // Knocked out: HP alone does not stand a member up (build 57 left
+            // them down with full HP until an Angel Plume), so leave them be
+            // until the knocked-out state is known.
+            if (hp <= 0)
+            {
+                healed += fmt::format(" character {} knocked out, left for an item or spell", m.id);
+                break;
+            }
             if (hp != m.maxHp) StoreF32(base, start + RecordHp, m.maxHp);
             if (mp != m.maxMp) StoreF32(base, start + RecordMp, m.maxMp);
             if (hp != m.maxHp || mp != m.maxMp)
-                healed += fmt::format(" character {} at {:#x}: HP {}->{} MP {}->{}{}", m.id, start + RecordHp, hp, m.maxHp,
-                    mp, m.maxMp, hp == 0 ? " (revived)" : "");
-            m.found = true;
+                healed += fmt::format(" character {} at {:#x}: HP {}->{} MP {}->{}", m.id, start + RecordHp, hp, m.maxHp,
+                    mp, m.maxMp);
             break;
         }
     }
     if (!healed.empty()) LOG_INFO("battle heal:{}", healed);
     for (unsigned i = 0; i < count; ++i)
-        if (!members[i].found)
-            LOG_WARNING("battle heal: no battle record found for character {} (max HP {})", members[i].id, members[i].maxHp);
+    {
+        if (members[i].found) continue;
+        // Say what the near misses hold, to see which check failed.
+        std::string near;
+        for (size_t page = 0; page < region.used.size() && near.size() < 600; ++page)
+        {
+            if (!region.used[page]) continue;
+            const uint32_t start = region.begin + uint32_t(page) * PageAllocator::PAGE_SIZE;
+            if (LoadF32(base, start + RecordMaxHp) != members[i].maxHp) continue;
+            near += fmt::format(" {:#x}: HP {} MP {} max MP {}", start + RecordHp, LoadF32(base, start + RecordHp),
+                LoadF32(base, start + RecordMp), LoadF32(base, start + RecordMaxMp));
+        }
+        LOG_WARNING("battle heal: no battle record found for character {} (max HP {} max MP {}); records with that max HP:{}",
+            members[i].id, members[i].maxHp, members[i].maxMp, near.empty() ? std::string(" none") : near);
+    }
 }

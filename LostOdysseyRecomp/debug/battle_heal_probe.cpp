@@ -106,10 +106,95 @@ void Scan(uint8_t* base, const debug_menu::cheats::Snapshot& snap)
 }
 }
 
+// LO_BATTLE_HP_PROBE=2: at each command menu, snapshot each party member's
+// battle record allocation (16 KiB from the page holding the record, located
+// as debug/battle_heal.cpp does) and the area where an on-screen HP copy was
+// seen (0x6120000..0x6130000), and log every word that changed since the
+// previous command menu: a knock-out and a revive show as the words that flip.
+namespace
+{
+constexpr uint32_t RecordHp = 0xA1C, RecordMaxHp = 0xA20, RecordMp = 0xA38, RecordMaxMp = 0xA3C;
+constexpr uint32_t RecordWindow = 0x4000, UnitBegin = 0x6120000, UnitEnd = 0x6130000;
+struct Snap { uint32_t start = 0; std::vector<uint32_t> words; };
+std::array<Snap, 9> g_records;
+Snap g_units;
+uint32_t g_wideBattle = 0;
+
+float F32(uint8_t* base, uint32_t a) { return std::bit_cast<float>(Word(base, a)); }
+
+bool Used(uint32_t address)
+{
+    auto& region = g_pageAllocator.virtualRegion;
+    if (address < region.begin || address >= region.end) return false;
+    const size_t page = (address - region.begin) / PageAllocator::PAGE_SIZE;
+    return page < region.used.size() && region.used[page];
+}
+
+void Diff(uint8_t* base, Snap& snap, uint32_t start, uint32_t length, const std::string& label, bool reset)
+{
+    std::vector<uint32_t> now(length / 4);
+    for (uint32_t i = 0; i < now.size(); ++i)
+        now[i] = Used(start + i * 4) ? Word(base, start + i * 4) : 0;
+    if (reset || snap.start != start || snap.words.size() != now.size())
+    {
+        LOG_INFO("battle hp probe2: {} baseline at {:#x}", label, start);
+        snap.start = start;
+        snap.words = std::move(now);
+        return;
+    }
+    std::string line;
+    unsigned changes = 0, inLine = 0;
+    for (uint32_t i = 0; i < now.size(); ++i)
+    {
+        if (now[i] == snap.words[i]) continue;
+        if (++changes > 240) continue;
+        line += fmt::format(" {:+#x}:{:#x}->{:#x}({}->{})", int(i * 4), snap.words[i], now[i],
+            std::bit_cast<float>(snap.words[i]), std::bit_cast<float>(now[i]));
+        if (++inLine == 16)
+        {
+            LOG_INFO("battle hp probe2: {} at {:#x}:{}", label, start, line);
+            line.clear();
+            inLine = 0;
+        }
+    }
+    if (!line.empty()) LOG_INFO("battle hp probe2: {} at {:#x}:{}", label, start, line);
+    LOG_INFO("battle hp probe2: {} {} words changed", label, changes);
+    snap.words = std::move(now);
+}
+
+void WideProbe(uint8_t* base, uint32_t battle)
+{
+    const bool reset = battle != g_wideBattle;
+    g_wideBattle = battle;
+    const auto snap = debug_menu::cheats::session.Get();
+    auto& region = g_pageAllocator.virtualRegion;
+    for (uint32_t id : snap.party)
+    {
+        if (id >= 9) continue;
+        const auto& c = snap.characters[id];
+        uint32_t found = 0;
+        for (size_t page = 0; page < region.used.size() && !found; ++page)
+        {
+            if (!region.used[page]) continue;
+            const uint32_t start = region.begin + uint32_t(page) * PageAllocator::PAGE_SIZE;
+            if (F32(base, start + RecordMaxHp) != c.maxHp || F32(base, start + RecordMaxMp) != c.maxMp) continue;
+            const float hp = F32(base, start + RecordHp), mp = F32(base, start + RecordMp);
+            if (hp >= 0 && hp <= c.maxHp && mp >= 0 && mp <= c.maxMp) found = start;
+        }
+        if (!found) { LOG_INFO("battle hp probe2: character {} record not found", id); continue; }
+        LOG_INFO("battle hp probe2: character {} record page {:#x} HP {} MP {}", id, found, F32(base, found + RecordHp),
+            F32(base, found + RecordMp));
+        Diff(base, g_records[id], found, RecordWindow, fmt::format("character {} record", id), reset);
+    }
+    Diff(base, g_units, UnitBegin, UnitEnd - UnitBegin, "unit area", reset);
+}
+}
+
 void debug_menu::BattleHealProbe(uint8_t* base, uint32_t phase, uint32_t battle)
 {
-    static const bool enabled = [] { const char* env = getenv("LO_BATTLE_HP_PROBE"); return env && env[0] == '1'; }();
-    if (!enabled || phase != 2) return;
+    static const int mode = [] { const char* env = getenv("LO_BATTLE_HP_PROBE"); return env ? atoi(env) : 0; }();
+    if (mode == 2 && phase == 2) { WideProbe(base, battle); return; }
+    if (mode != 1 || phase != 2) return;
     const auto snap = cheats::session.Get();
     if (battle != g_battle)
     {
