@@ -4,6 +4,7 @@
 #include <kernel/memory.h>
 #include <os/logger.h>
 #include <settings/config.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <bit>
@@ -57,15 +58,19 @@ void debug_menu::ApplyBattleHeal(uint8_t* base)
 {
     if (!BattleHealEnabled() || !base) return;
     const auto snap = cheats::session.Get();
-    struct Member { uint32_t id; float maxHp, maxMp; bool found; };
-    std::array<Member, 5> members{};
+    // Every character with a record, not just the play data's party list:
+    // that list held only Ming and Jansen while Cooke and Mack fought beside
+    // them (build 60). Characters not in the battle have no battle record, so
+    // they are simply not found.
+    struct Member { uint32_t id; float maxHp, maxMp; bool found, listed; };
+    std::array<Member, 9> members{};
     unsigned count = 0;
-    for (uint32_t id : snap.party)
+    for (uint32_t id = 0; id < 9; ++id)
     {
-        if (id >= 9) continue;
         const auto& c = snap.characters[id];
         if (c.maxHp < 1 || !std::isfinite(c.maxHp) || !std::isfinite(c.maxMp)) continue;
-        members[count++] = {id, c.maxHp, c.maxMp, false};
+        const bool listed = std::find(snap.party.begin(), snap.party.end(), id) != snap.party.end();
+        members[count++] = {id, c.maxHp, c.maxMp, false, listed};
     }
     if (!count)
     {
@@ -83,7 +88,7 @@ void debug_menu::ApplyBattleHeal(uint8_t* base)
         for (unsigned i = 0; i < count; ++i)
         {
             auto& m = members[i];
-            if (maxHp != m.maxHp || LoadF32(base, start + RecordMaxMp) != m.maxMp) continue;
+            if (m.found || maxHp != m.maxHp || LoadF32(base, start + RecordMaxMp) != m.maxMp) continue;
             const float hp = LoadF32(base, start + RecordHp), mp = LoadF32(base, start + RecordMp);
             if (!(hp >= 0 && hp <= m.maxHp) || !(mp >= 0 && mp <= m.maxMp)) continue;
             m.found = true;
@@ -104,9 +109,25 @@ void debug_menu::ApplyBattleHeal(uint8_t* base)
         }
     }
     if (!healed.empty()) LOG_INFO("battle heal:{}", healed);
+    // Which characters had a battle record, logged when that changes.
+    static uint32_t lastFound = UINT32_MAX;
+    uint32_t found = 0;
+    for (unsigned i = 0; i < count; ++i)
+        if (members[i].found) found |= 1u << members[i].id;
+    if (found != lastFound)
+    {
+        lastFound = found;
+        std::string list, party;
+        for (unsigned i = 0; i < count; ++i)
+            if (members[i].found) list += fmt::format(" {}", members[i].id);
+        for (uint32_t id : snap.party)
+            if (id < 9) party += fmt::format(" {}", id);
+        LOG_INFO("battle heal: battle records for characters{} (party list{})", list.empty() ? " none" : list,
+            party.empty() ? " empty" : party);
+    }
     for (unsigned i = 0; i < count; ++i)
     {
-        if (members[i].found) continue;
+        if (members[i].found || !members[i].listed) continue;
         // Say what the near misses hold, to see which check failed.
         std::string near;
         for (size_t page = 0; page < region.used.size() && near.size() < 600; ++page)
