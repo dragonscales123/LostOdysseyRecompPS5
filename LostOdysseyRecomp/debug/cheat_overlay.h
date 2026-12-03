@@ -43,10 +43,10 @@ inline unsigned EncounterRateIndex() {
 }
 inline constexpr const wchar_t* BattleExpLabel[] = {L"Battle EXP ×2",L"战斗 EXP ×2"};
 inline constexpr const wchar_t* BattleIntroSkipLabel[] = {L"Skip battle animation",L"跳过战斗动画"};
-inline constexpr const wchar_t* BattleHealLabel[] = {L"Full heal each turn",L"每回合完全恢复"};
+inline constexpr const wchar_t* BattleHealLabel[] = {L"Full heal after every action",L"每次行动后完全恢复"};
 inline constexpr const wchar_t* BattleHealHelp[] = {
-    L"Each time the command menu opens, the party's HP and MP refill and knocked-out members stand up.",
-    L"每次打开战斗指令菜单时，队伍 HP 与 MP 回满，倒下的成员也会复活。"};
+    L"After every action in battle, the party's HP and MP refill. Knocked-out members still need an item or spell.",
+    L"战斗中每次行动后，队伍 HP 与 MP 回满。倒下的成员仍需道具或魔法复活。"};
 // Indexed by settings::BattleIntroSkip.
 inline constexpr const wchar_t* BattleIntroSkipValues[][2] = {
     {L"Off",L"关闭"}, {L"Press to skip",L"按键跳过"}, {L"Always",L"总是跳过"}};
