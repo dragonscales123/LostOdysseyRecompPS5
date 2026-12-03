@@ -3,6 +3,7 @@
 #include "battle_menu.h"
 #include "opening_state.h"
 #include "battle_heal_probe.h"
+#include "battle_heal.h"
 #include <host_ui/host_ui.h>
 
 extern std::atomic<uint32_t> g_presentedSwaps;
@@ -143,7 +144,10 @@ PPC_FUNC(sub_8238A640)
         LOG_INFO("battle debug: core {:#x} phase {} -> {} scene {}", core, previousPhase, phase, PPC_LOAD_U32(core + 0x15cc));
         previousPhase = phase;
         if (core == 0x832ca0e8 && PPC_LOAD_U32(core + 0x15cc) == 2)
+        {
             debug_menu::BattleHealProbe(base, phase, battleNumber.load());
+            if (phase == 2) debug_menu::ApplyBattleHeal(base);
+        }
     }
     previousTick = now;
     __imp__sub_8238A640(ctx, base);

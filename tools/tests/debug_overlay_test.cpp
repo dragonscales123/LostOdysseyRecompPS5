@@ -116,6 +116,8 @@ const wchar_t* RequestMapJump(const char*) { return nullptr; }
 MapInfo GetMapInfo() { return {}; }
 bool SaveAnywhereEnabled() { return g_saveAnywhere.load(); }
 void SetSaveAnywhereEnabled(bool enabled) { g_saveAnywhere = enabled; }
+bool BattleHealEnabled() { return false; }
+void SetBattleHealEnabled(bool) {}
 bool HealOnSaveEnabled() { return false; }
 void SetHealOnSaveEnabled(bool) {}
 void RequestPartySwitch() {}
