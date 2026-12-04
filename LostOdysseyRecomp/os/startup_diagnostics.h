@@ -70,6 +70,9 @@ inline void LogStartupEnvironment()
 {
 #ifdef LO_BUILD_REVISION
     LOG_NOTICE("build: source={} revision={} pointer_bits={}", lo_version::Source, LO_BUILD_REVISION, sizeof(void*) * 8);
+#ifdef LO_PS5_VERSION
+    LOG_NOTICE("PS5 version: {} (build {})", LO_PS5_VERSION, LO_PS5_BUILD);
+#endif
 #else
     LOG_NOTICE("build: source={} revision=unavailable pointer_bits={}", lo_version::Source, sizeof(void*) * 8);
 #endif

@@ -39,6 +39,8 @@ file(WRITE "${_lo_ps5_link_config}"
     "title_name='${LO_PS5_TITLE_NAME}'\n"
     "dist='${LO_PS5_DIST_DIR}'\n"
     "param_template='${CMAKE_SOURCE_DIR}/ps5/sce_sys/param.json'\n"
+    "source_version='${LO_SOURCE_VERSION}'\n"
+    "build_number_file='${CMAKE_SOURCE_DIR}/ps5/build-number.txt'\n"
     "icon='${CMAKE_SOURCE_DIR}/ps5/sce_sys/icon0.png'\n"
     "work='${CMAKE_BINARY_DIR}/ps5-link'\n")
 set(CMAKE_CXX_LINK_EXECUTABLE

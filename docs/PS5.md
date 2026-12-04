@@ -7,17 +7,16 @@ RADV built for the console and linked into the title) and builds with the
 [PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK). No game data,
 Sony code or console firmware is involved; supply your own disc files.
 
-Status (beta, build 61 on LostOdysseyRecomp v1.2.0, 2026-12-02, one console, firmware 13.60, USA/Europe
+Status (beta, 1.002.064 on LostOdysseyRecomp v1.2.0, 2026-12-03, one console, firmware 13.60, USA/Europe
 discs): boots to the title menu in about 3 s, plays movies, field and battles
-render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
-from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
+render fully, saves and overwrites saves, changes between all four discs with
+no issues after the switch. 120 FPS at 2560x1440
 on a 120 Hz display (60 FPS on 60 Hz), HDR10 output with calibration. A
-playthrough from the start has reached disc 3: multi-hour sessions with many
+playthrough from the start has finished the game (all four discs, 100%): multi-hour sessions with many
 area loads, battles and cutscenes ran without a crash or freeze, with the
 title heap steady at about 0.5-0.7 GiB. Known: a few seconds at about 70-80
 FPS at the start of a battle (CPU-bound: the game's main thread waits on locks
-its loading threads hold; see `LO_CS_SPIN` below). Disc 3 is being played
-through; disc 4 is untested.
+its loading threads hold; see `LO_CS_SPIN` below).
 
 ## What the port changes
 
@@ -78,6 +77,18 @@ entry points cannot be linked into a title):
    `cache/`. By hand, the pack is the one whose contract
    `LoShaderPackTool contract image_disc1.bin` prints, from upstream's
    `shader-packs` release; `ps5/update.sh` fetches it too.
+
+## Version numbers
+
+Each release is numbered `1.MMM.BBB`: upstream's major version, upstream's
+minor version (three digits) and the PS5 build number from
+`ps5/build-number.txt` (three digits). Build 64 on upstream 1.2.0 is
+`1.002.064`; a later merge of upstream 1.3.0 would give `1.003.<build>`.
+Upstream's patch number is left out, so the build number alone keeps every
+release higher than the last. The title link writes it into `param.json` as
+`contentVersion` (`01.002.064`), which is what the Recomp Store compares, and
+the log's `PS5 version:` line shows it. GitHub releases are tagged
+`v1.002.064`. Bump `ps5/build-number.txt` for every build that goes out.
 
 ## Updating
 
