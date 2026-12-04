@@ -145,7 +145,16 @@ param["localizedParameters"]["en-US"]["titleName"] = name
 import re
 match = re.match(r"(\d+)\.(\d+)", sys.argv[5])
 if match:
-    param["contentVersion"] = f"{int(match[1]):02d}.{int(match[2]):03d}.{int(sys.argv[6] or 0):03d}"
+    content_version = f"{int(match[1]):02d}.{int(match[2]):03d}.{int(sys.argv[6] or 0):03d}"
+    # The committed template must carry the same number: the ProsperoStore
+    # catalog reads contentVersion from ps5/sce_sys/param.json at the release
+    # tag, not from the zip (docs/PS5.md).
+    if param.get("contentVersion") != content_version:
+        sys.exit(f"link-title.sh: ps5/sce_sys/param.json has contentVersion "
+                 f"{param.get('contentVersion')}, but this build is {content_version} "
+                 f"(upstream {sys.argv[5]}, ps5/build-number.txt {sys.argv[6]}). Set it "
+                 f"to {content_version} and commit it with the build number (docs/PS5.md).")
+    param["contentVersion"] = content_version
     print(f"contentVersion {param['contentVersion']}")
 json.dump(param, open(out, "w"), indent=2)
 PY
