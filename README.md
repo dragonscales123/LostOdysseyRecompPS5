@@ -20,7 +20,7 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta**, version **1.002.064** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 4, the last disc, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta**, version **1.002.066** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 4, the last disc, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
 Tested on firmware 13.60 (discs 1-3, disc 4 in progress) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
@@ -43,7 +43,12 @@ Tested on firmware 13.60 (discs 1-3, disc 4 in progress) and reported working on
 
 A full playthrough on the developer's console has reached disc 4, the last disc. The switch from disc 3 to disc 4 went through with no issues, like the two before it, and play continues on disc 4.
 
-### Latest: 1.002.064
+### Latest: 1.002.066
+
+- **No more floor flicker with TAA in disc 3 battles.** With Anti-aliasing set to TAA, the floor right in front of the camera flickered in some battles. The light passes drawn over the floor now line up with TAA. If you'd switched to SMAA because of it, you can go back to TAA.
+- Same shader pack and `ps5-env.txt` as before. Replace `eboot.bin` and `sce_sys/param.json`.
+
+### 1.002.064
 
 Releases are now numbered `1.MMM.BBB`: upstream's version (1.2 → `1.002`) and the PS5 build number (`064`). The PS5 and the Recomp Store see it as the game's version, so updates are detected properly. [docs/PS5.md](docs/PS5.md#version-numbers) explains the scheme.
 
