@@ -20,29 +20,28 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta**, version **1.002.064** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 3, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta**, version **1.002.064** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 4, the last disc, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
-Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
+Tested on firmware 13.60 (discs 1-3, disc 4 in progress) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
 | Area | State |
 | :--- | :--- |
 | Boot, menus, movies | Working; the game reaches its first frame in about 3 seconds |
 | Field and battles | Working, rendered fully |
 | Saves | Saving and overwriting work |
-| Disc changes | Disc 1 to disc 2 and disc 2 to disc 3 work, with no issues after switching; loading a disc 2 save works |
+| Disc changes | Every disc change works (1 to 2, 2 to 3 and 3 to 4), with no issues after switching; loading a disc 2 save works |
 | Frame rate | 120 FPS at 2560x1440 on a 120 Hz display, 60 FPS on 60 Hz |
 | HDR | HDR10 output with peak-brightness calibration |
 | Controller | DualSense, with PlayStation button prompts |
 | Settings menu | The original game's menu look, HD and European fonts, more languages and button icon sets (from upstream v1.1.0) |
 | Cheats | Debug menu cheats (L1+R1), including Restore HP / MP on save and Full heal after every action in battle; items given with the cheats show up in the item menu and the sell screen |
-| Long play | Played from the start through to disc 3: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
+| Long play | Played from the start through to disc 4: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
 | Known issues | A few seconds at about 70-80 FPS at the start of a battle |
-| In progress | Disc 3 (reached, being played through) |
-| Untested | Disc 4 |
+| In progress | Disc 4 (reached, being played through) |
 
-### Progress: disc 3 reached
+### Progress: disc 4 reached
 
-A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
+A full playthrough on the developer's console has reached disc 4, the last disc. The switch from disc 3 to disc 4 went through with no issues, like the two before it, and play continues on disc 4.
 
 ### Latest: 1.002.064
 
