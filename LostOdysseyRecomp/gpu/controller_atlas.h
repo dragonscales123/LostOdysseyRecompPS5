@@ -23,12 +23,22 @@ inline constexpr std::array<uint8_t, 32> FontIconPageSha256{
     0x3a, 0x37, 0xd5, 0x34, 0xf8, 0xf4, 0xc7, 0xf8,
     0x46, 0xfd, 0xc5, 0x05, 0x20, 0xba, 0x82, 0x29};
 
-enum class Identity { Unknown, IconPage0, FontIconPage };
+// The timed-button minigames' 512x512 button sheet (the ship escape on disc
+// 3): glossy A/B/X/Y buttons in three frames (hid/qte_button_glyphs.h).
+inline constexpr uint32_t QteWidth = 512, QteHeight = 512;
+inline constexpr std::array<uint8_t, 32> QteButtonsSha256{
+    0x7c, 0x44, 0x9a, 0x1e, 0xf1, 0x72, 0x2d, 0x1a,
+    0x5f, 0x26, 0xfe, 0x13, 0x35, 0x1b, 0xdc, 0x76,
+    0xe0, 0xc3, 0x33, 0x16, 0xc9, 0xb3, 0xb4, 0x9c,
+    0xd3, 0x6b, 0x4a, 0xca, 0x7c, 0x38, 0x5d, 0x66};
+
+enum class Identity { Unknown, IconPage0, FontIconPage, QteButtons };
 
 inline const char* Name(Identity identity) {
     switch (identity) {
     case Identity::IconPage0: return "Icon_Page_0";
     case Identity::FontIconPage: return "Font_Icon_Texture2D_1";
+    case Identity::QteButtons: return "QTE_Buttons";
     default: return "unknown";
     }
 }
@@ -40,11 +50,18 @@ inline bool Candidate(uint32_t dimension, uint32_t format, uint32_t originalWidt
         uploadWidth == Width && uploadHeight == Height && sourceMip == 0;
 }
 
+inline bool QteCandidate(uint32_t dimension, uint32_t format, uint32_t originalWidth,
+    uint32_t originalHeight, uint32_t uploadWidth, uint32_t uploadHeight, uint32_t sourceMip) {
+    return dimension == 1 && format == 20 && originalWidth == QteWidth && originalHeight == QteHeight &&
+        uploadWidth == QteWidth && uploadHeight == QteHeight && sourceMip == 0;
+}
+
 // Input is already untiled and endian-corrected by Renderer::GetTexture. Read
 // compressed rows at their GPU upload pitch, but hash a tight RGBA byte stream.
 // No second i^1 swap is valid here. Match only the complete 256x128 image.
-inline std::vector<uint8_t> DecodeBc3(const uint8_t* bytes, size_t size, size_t rowPitch) {
-    if (!bytes || rowPitch < Bc3RowBytes || size < rowPitch * (Height / 4)) return {};
+inline std::vector<uint8_t> DecodeBc3(const uint8_t* bytes, size_t size, size_t rowPitch,
+    uint32_t Width = controller_atlas::Width, uint32_t Height = controller_atlas::Height) {
+    if (!bytes || rowPitch < size_t(Width) / 4 * 16 || size < rowPitch * (Height / 4)) return {};
     std::vector<uint8_t> rgba(size_t(Width) * Height * 4);
     for (uint32_t by = 0; by < Height / 4; ++by)
         for (uint32_t bx = 0; bx < Width / 4; ++bx) {
@@ -85,6 +102,9 @@ inline std::vector<uint8_t> DecodeBc3(const uint8_t* bytes, size_t size, size_t 
 }
 
 inline Identity Identify(const std::vector<uint8_t>& rgba) {
+    if (rgba.size() == size_t(QteWidth) * QteHeight * 4)
+        return xenos::resources::Sha256(std::span<const uint8_t>(rgba)) == QteButtonsSha256 ? Identity::QteButtons
+                                                                                             : Identity::Unknown;
     if (rgba.size() != size_t(Width) * Height * 4) return Identity::Unknown;
     const auto hash = xenos::resources::Sha256(std::span<const uint8_t>(rgba));
     if (hash == IconPage0Sha256) return Identity::IconPage0;

@@ -67,6 +67,7 @@
 #include <settings/config.h>
 #include <hid/hid.h>
 #include <hid/controller_atlas_glyphs.h>
+#include <hid/qte_button_glyphs.h>
 #include <hid/glyph_atlases.h>
 #include <modding/texture_mod.h>
 #include "shader/xenos_translator.h"
@@ -8450,14 +8451,19 @@ void main()
                     controllerAtlasFamilyFrame = frame;
                 }
                 using Family = hid::prompts::Family;
-                if (controllerAtlasFamily != Family::Xbox && controllerAtlasFamily != Family::PlayStation)
+                // The minigame button sheet has its own layout: only the
+                // PlayStation repaint applies to it; other families keep it.
+                const bool qte = source->controllerAtlasIdentity == controller_atlas::Identity::QteButtons;
+                if (!qte && controllerAtlasFamily != Family::Xbox && controllerAtlasFamily != Family::PlayStation)
                     SelectGlyphAtlas(*source, controllerAtlasFamily);
                 const bool playStation = controllerAtlasFamily == Family::PlayStation;
                 if (playStation && source->atlasState == HostTexture::AtlasState::Pending) {
                     auto variant = std::make_unique<HostTexture>();
                     variant->format = RenderFormat::R8G8B8A8_UNORM;
-                    variant->width = variant->bindingWidth = controller_atlas::Width;
-                    variant->height = variant->bindingHeight = controller_atlas::Height;
+                    const uint32_t atlasWidth = qte ? controller_atlas::QteWidth : controller_atlas::Width;
+                    const uint32_t atlasHeight = qte ? controller_atlas::QteHeight : controller_atlas::Height;
+                    variant->width = variant->bindingWidth = atlasWidth;
+                    variant->height = variant->bindingHeight = atlasHeight;
                     variant->controllerAtlasRecognized = true;
                     variant->controllerAtlasPlayStationVariant = true;
                     variant->controllerAtlasIdentity = source->controllerAtlasIdentity;
@@ -8465,13 +8471,15 @@ void main()
                         variant->width, variant->height, 1, variant->format));
                     // The source stays intact as BC3 for Xbox. The designer's
                     // pure RGBA patch changes only the private pending copy.
-                    constexpr size_t rowBytes = size_t(controller_atlas::Width) * 4;
-                    const bool patched = variant->texture &&
-                        source->atlasPendingRgba.size() == rowBytes * controller_atlas::Height &&
-                        hid::prompts::atlas::PatchPlayStationAtlasRgba(
-                            source->atlasPendingRgba.data(), rowBytes,
-                            source->atlasPendingRgba.data(), rowBytes,
-                            controller_atlas::Width, controller_atlas::Height);
+                    const size_t rowBytes = size_t(atlasWidth) * 4;
+                    const bool sized = variant->texture && source->atlasPendingRgba.size() == rowBytes * atlasHeight;
+                    const bool patched = sized && (qte
+                        ? hid::prompts::qte::PatchPlayStationQteButtons(source->atlasPendingRgba.data(), rowBytes,
+                              int(atlasWidth), int(atlasHeight))
+                        : hid::prompts::atlas::PatchPlayStationAtlasRgba(
+                              source->atlasPendingRgba.data(), rowBytes,
+                              source->atlasPendingRgba.data(), rowBytes,
+                              controller_atlas::Width, controller_atlas::Height));
                     // Upload may Flush/Begin and change the current slot, list and
                     // ring. Do not retain references to any of them across it.
                     const uint64_t offset = patched ? Upload(source->atlasPendingRgba.data(),
@@ -8484,6 +8492,7 @@ void main()
                         Transition(*variant, RenderTextureLayout::SHADER_READ, RenderBarrierStage::GRAPHICS);
                         source->atlasVariants[size_t(Family::PlayStation)] = std::move(variant);
                         source->atlasState = HostTexture::AtlasState::Ready;
+                        LOG_INFO("renderer: PlayStation repaint for {}", controller_atlas::Name(source->controllerAtlasIdentity));
                     } else {
                         source->atlasState = HostTexture::AtlasState::Failed;
                         if (!video::GpuWorkStopped())
@@ -8808,9 +8817,14 @@ void main()
                 tex->modsEpoch = textureModsEpoch;
                 // writeGeneration stays 0: a file read that landed before or during
                 // this upload makes the next bind look at the bytes once more.
-                if (controller_atlas::Candidate(dimension, format, originalWidth, originalHeight,
+                const bool qteCandidate = controller_atlas::QteCandidate(dimension, format, originalWidth,
+                    originalHeight, width, height, sourceMip);
+                if (qteCandidate || controller_atlas::Candidate(dimension, format, originalWidth, originalHeight,
                         width, height, sourceMip)) {
-                    auto rgba = controller_atlas::DecodeBc3(staging.data(), staging.size(), rowPitch);
+                    auto rgba = qteCandidate
+                        ? controller_atlas::DecodeBc3(staging.data(), staging.size(), rowPitch,
+                              controller_atlas::QteWidth, controller_atlas::QteHeight)
+                        : controller_atlas::DecodeBc3(staging.data(), staging.size(), rowPitch);
                     const auto identity = controller_atlas::Identify(rgba);
                     if (identity != controller_atlas::Identity::Unknown) {
                         tex->controllerAtlasRecognized = true;
