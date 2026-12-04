@@ -236,6 +236,13 @@ inline constexpr ScreenLightPair ScreenLightPairs[]{
     {0xd9732b36fcc9dc49ull, 0x08678429d24ed0efull}, {0xda5bafb8e0f5ea2dull, 0x921f6bf1ab35afd7ull},
     {0xdd4737cd63de5942ull, 0x8901785286fadee6ull}, {0xef71c9c08352b01aull, 0x4098c2df329dc2b1ull},
     {0xf1833d2ba6fbb269ull, 0xa60815deff98d748ull}, {0xf7fff3419840491eull, 0x55bf9fedd9777eddull},
+    // PS5 port, disc 3 battles (2026-12-03): floor flicker with TAA and none with
+    // SMAA. The log's temporal suspects were these e810 partners, each a GEQUAL,
+    // no-depth-write pass after the jittered ff9d floor with the same slot-7
+    // camera, like the pairs above (from the runtime report, not a microcode
+    // review).
+    {0xe810cfacc107fd3cull, 0x10f577d85e0bc0b2ull}, {0xe810cfacc107fd3cull, 0x939716802d768ddfull},
+    {0xe810cfacc107fd3cull, 0xa54948d443ca1bbfull}, {0xe810cfacc107fd3cull, 0xccc0836d8eafbbc8ull},
     // RT_183B: lights over the 66fe depth writer in ReviewedPairs, left behind it
     // once 66fe was jittered.
     {0x3fc19a69242fafedull, 0x638386a1e1151b03ull}, {0xc559554e1745f863ull, 0x6c26c0428188562dull},
@@ -270,6 +277,9 @@ inline constexpr ReviewedPair ReviewedPairs[]{
     // same two PS. 3305 writes depth; its PS read only W of the o1 clip copy.
     {0xc1896d4be9e73859ull, 0x6ad300f19bb477d0ull, 7}, {0xc1896d4be9e73859ull, 0xb3bdd4cd8b83a350ull, 7},
     {0x330542fa74d064deull, 0x8a7a046c63f1213eull, 7}, {0x330542fa74d064deull, 0x8116c07a39250830ull, 7},
+    // PS5 port, disc 3 (2026-12-03): the same GEQUAL no-depth-write pattern over
+    // the jittered fcbb geometry, same world and slot-7 camera (runtime report).
+    {0x43cfde313d08d837ull, 0x232a372f2c9f600full, 7},
 };
 inline int ReviewedPairSlot(uint64_t vs, uint64_t ps) {
     for (const auto& pair : ReviewedPairs)
