@@ -1750,6 +1750,15 @@ namespace gpu::renderer
             // texture, to match against --export-assets fingerprints.
             FILE* textureFingerprintLog = nullptr;
             std::unordered_set<uint64_t> textureFingerprintsSeen;
+            // LO_TEXTURE_DUMP=<file> (diagnostic): every distinct 2D base level
+            // from 16 to 1024 pixels a side is appended to one file as it is
+            // first uploaded (untiled, endian-corrected, as staged), to find
+            // textures such as a minigame's button icons. Each record: "LOTD",
+            // then u32 index, format, width, height, blockWidth, blockHeight,
+            // bytesPerTexel-or-block, rowBytes, rows, then rows * rowBytes.
+            FILE* textureDump = nullptr;
+            std::unordered_set<uint64_t> textureDumpSeen;
+            uint64_t textureDumpBytes = 0;
             // Mod texture replacements (LOTEX2): fingerprints whose payload
             // failed keep the original for the run; each success logs once.
             std::unordered_set<uint64_t> textureReplacementFailures, textureReplacementsLogged;
@@ -2787,6 +2796,11 @@ namespace gpu::renderer
                 textureBudgetLimitMib = getenv("LO_TEXTURE_CACHE_LIMIT_MIB");
                 if (const char* sync = getenv("LO_MODS_TEXTURE_SYNC"); sync && *sync && strcmp(sync, "0") != 0)
                     textureReplacementSync = true;
+                if (const char* path = getenv("LO_TEXTURE_DUMP"); path && *path && !textureDump) {
+                    textureDump = std::fopen(path, "wb");
+                    if (textureDump) LOG_INFO("renderer: dumping new textures to {}", path);
+                    else LOG_WARNING("renderer: cannot open LO_TEXTURE_DUMP {}", path);
+                }
                 if (const char* path = getenv("LO_TEXTURE_FINGERPRINT_LOG"); path && *path && !textureFingerprintLog) {
                     textureFingerprintLog = std::fopen(path, "w");
                     if (textureFingerprintLog)
@@ -8795,6 +8809,28 @@ void main()
                             packedOffset.x, packedOffset.y, mipLevels, sourceMip, tiled ? 1u : 0u, sourceAddress,
                             static_cast<unsigned long long>(frame));
                         std::fflush(textureFingerprintLog);
+                    }
+                }
+
+                if (textureDump && dimension == 1 && sourceMip == 0 && width >= 16 && height >= 16 &&
+                    width <= 1024 && height <= 1024 && textureDumpBytes < (1ull << 30))
+                {
+                    const uint32_t dumpRowBytes = blocksX * hostBpp;
+                    const uint64_t content = TextureFingerprint(staging.data(), rowPitch, dumpRowBytes, blocksY);
+                    const uint64_t key = content ^ (uint64_t(format) << 56) ^ (uint64_t(width) << 32) ^ height;
+                    if (textureDumpSeen.insert(key).second)
+                    {
+                        const uint32_t index = uint32_t(textureDumpSeen.size() - 1);
+                        const uint32_t header[9] = {index, format, width, height, fi.blockWidth, fi.blockHeight,
+                            hostBpp, dumpRowBytes, blocksY};
+                        std::fwrite("LOTD", 1, 4, textureDump);
+                        std::fwrite(header, sizeof(header), 1, textureDump);
+                        for (uint32_t row = 0; row < blocksY; ++row)
+                            std::fwrite(staging.data() + size_t(row) * rowPitch, 1, dumpRowBytes, textureDump);
+                        std::fflush(textureDump);
+                        textureDumpBytes += 40 + uint64_t(dumpRowBytes) * blocksY;
+                        LOG_INFO("texture dump #{}: fmt {} {}x{} at {:#x} frame {}", index, format, width, height,
+                            sourceAddress, frame);
                     }
                 }
 
