@@ -243,6 +243,8 @@ inline constexpr ScreenLightPair ScreenLightPairs[]{
     // review).
     {0xe810cfacc107fd3cull, 0x10f577d85e0bc0b2ull}, {0xe810cfacc107fd3cull, 0x939716802d768ddfull},
     {0xe810cfacc107fd3cull, 0xa54948d443ca1bbfull}, {0xe810cfacc107fd3cull, 0xccc0836d8eafbbc8ull},
+    // The same pass in a later disc 3 session.
+    {0xe810cfacc107fd3cull, 0x0ab77b3733961e89ull},
     // RT_183B: lights over the 66fe depth writer in ReviewedPairs, left behind it
     // once 66fe was jittered.
     {0x3fc19a69242fafedull, 0x638386a1e1151b03ull}, {0xc559554e1745f863ull, 0x6c26c0428188562dull},
