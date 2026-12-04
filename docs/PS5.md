@@ -9,14 +9,15 @@ Sony code or console firmware is involved; supply your own disc files.
 
 Status (beta, 1.002.064 on LostOdysseyRecomp v1.2.0, 2026-12-03, one console, firmware 13.60, USA/Europe
 discs): boots to the title menu in about 3 s, plays movies, field and battles
-render fully, saves and overwrites saves, changes between all four discs with
-no issues after the switch. 120 FPS at 2560x1440
+render fully, saves and overwrites saves, changes from disc 1 to disc 2 and
+from disc 2 to disc 3 with no issues after the switch. 120 FPS at 2560x1440
 on a 120 Hz display (60 FPS on 60 Hz), HDR10 output with calibration. A
-playthrough from the start has finished the game (all four discs, 100%): multi-hour sessions with many
+playthrough from the start has reached disc 3: multi-hour sessions with many
 area loads, battles and cutscenes ran without a crash or freeze, with the
 title heap steady at about 0.5-0.7 GiB. Known: a few seconds at about 70-80
 FPS at the start of a battle (CPU-bound: the game's main thread waits on locks
-its loading threads hold; see `LO_CS_SPIN` below).
+its loading threads hold; see `LO_CS_SPIN` below). Disc 3 is being played
+through; disc 4 is untested.
 
 ## What the port changes
 

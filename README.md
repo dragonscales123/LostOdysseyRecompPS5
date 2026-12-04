@@ -20,9 +20,9 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta**, version **1.002.064** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. The developer has finished the game on the console, all four discs with 100% completion, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta**, version **1.002.064** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 3, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
-Tested on firmware 13.60 (all four discs) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
+Tested on firmware 13.60 (discs 1-3) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
 | Area | State |
 | :--- | :--- |
@@ -42,14 +42,14 @@ Tested on firmware 13.60 (all four discs) and reported working on 13.42 (all fou
 
 ### Progress: disc 3 reached
 
-A full playthrough on the console is complete: all four discs, with 100% completion, and every disc switch went through with no issues.
+A full playthrough on build 50 has reached disc 3. The switch from disc 2 to disc 3 went through with no issues, and play continues on disc 3. Disc 4 is the last one still untested.
 
 ### Latest: 1.002.064
 
 Releases are now numbered `1.MMM.BBB`: upstream's version (1.2 → `1.002`) and the PS5 build number (`064`). The PS5 and the Recomp Store see it as the game's version, so updates are detected properly. [docs/PS5.md](docs/PS5.md#version-numbers) explains the scheme.
 
 - **PlayStation buttons in the ship-escape minigame.** The timed-button minigame on disc 3 showed the Xbox A, B, X and Y buttons. With PlayStation prompts (the default with a DualSense) it now shows ✕, ○, □ and △.
-- Same shader pack and `ps5-env.txt` as before: only `eboot.bin` needs replacing.
+- Same shader pack and `ps5-env.txt` as before. Replace `eboot.bin` and `sce_sys/param.json`, which now carries the version number.
 
 ### Build 61 (v0.2.0-beta.7)
 
