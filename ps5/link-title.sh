@@ -129,14 +129,24 @@ app="$dist/$title_id"
 mkdir -p "$app/sce_sys" "$app/sce_module"
 "$tool" self --sign --in "$work/eboot.elf.new" --out "$app/eboot.bin" --magic 0x1D3D154F
 "$tool" self --inspect --file "$app/eboot.bin" > /dev/null
-python3 - "$param_template" "$app/sce_sys/param.json" "$title_id" "$title_name" <<'PY'
+# contentVersion: the PS5 release version 1.MMM.BBB as XX.YYY.ZZZ (upstream
+# major, upstream minor, PS5 build number; docs/PS5.md). Read at link time, so
+# a new build number needs no reconfigure.
+build_number=$(head -n1 "${build_number_file:-/dev/null}" 2>/dev/null | tr -dc 0-9)
+python3 - "$param_template" "$app/sce_sys/param.json" "$title_id" "$title_name" \
+    "${source_version:-}" "${build_number:-0}" <<'PY'
 import json, sys
-template, out, title_id, name = sys.argv[1:]
+template, out, title_id, name = sys.argv[1:5]
 param = json.load(open(template))
 param["titleId"] = title_id
 param["conceptId"] = title_id[4:]
 param["contentId"] = f"UP9000-{title_id}_00-LOSTODYSSEYRECMP"
 param["localizedParameters"]["en-US"]["titleName"] = name
+import re
+match = re.match(r"(\d+)\.(\d+)", sys.argv[5])
+if match:
+    param["contentVersion"] = f"{int(match[1]):02d}.{int(match[2]):03d}.{int(sys.argv[6] or 0):03d}"
+    print(f"contentVersion {param['contentVersion']}")
 json.dump(param, open(out, "w"), indent=2)
 PY
 cp "$icon" "$app/sce_sys/icon0.png"

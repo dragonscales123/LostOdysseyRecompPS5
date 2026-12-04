@@ -176,6 +176,7 @@ endif()
 set(LO_BUILD_REVISION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/lo_build_revision.h")
 add_custom_target(LoBuildRevision
     COMMAND ${CMAKE_COMMAND} "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}" "-DOUTPUT=${LO_BUILD_REVISION_HEADER}"
+        "-DSOURCE_VERSION=${LO_SOURCE_VERSION}"
         -P "${CMAKE_SOURCE_DIR}/tools/write_build_revision.cmake"
     BYPRODUCTS "${LO_BUILD_REVISION_HEADER}" VERBATIM)
 add_dependencies(LostOdysseyRecomp LoBuildRevision)
