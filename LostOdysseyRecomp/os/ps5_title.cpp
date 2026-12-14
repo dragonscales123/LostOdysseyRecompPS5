@@ -15,7 +15,6 @@
 #include <ps5platform/heap.h>
 #include <ps5platform/kernel.h>
 #include <unistd.h>
-#include <sys/mount.h>
 #include <sys/stat.h>
 #include <pthread.h>
 #include <atomic>
@@ -61,16 +60,6 @@ bool g_fallback = false;
 
 const char* ChooseWritableDirectory()
 {
-    bool readOnly = false;
-    struct statfs info{};
-    if (statfs("/app0", &info) == 0)
-    {
-        readOnly = (info.f_flags & MNT_RDONLY) != 0;
-        std::snprintf(g_mountDescription, sizeof(g_mountDescription), "%s from %s flags=0x%llx%s", info.f_fstypename,
-            info.f_mntfromname, (unsigned long long)info.f_flags, readOnly ? " (read-only)" : "");
-    }
-    else
-        std::snprintf(g_mountDescription, sizeof(g_mountDescription), "statfs failed errno=%d", errno);
     bool forced = false;
     if (const int fd = open("/app0/LO_TEST_READONLY", O_RDONLY); fd >= 0)
     {
@@ -78,16 +67,28 @@ const char* ChooseWritableDirectory()
         forced = read(fd, &value, 1) == 1 && value == '1';
         close(fd);
     }
+    // statfs is not exported to titles, so a test write decides; its errno
+    // (EROFS 30: read-only, EACCES 13 / EPERM 1: not allowed) goes to boot.txt.
     bool writable = false;
-    if (!readOnly && !forced)
+    int error = 0;
+    if (!forced)
     {
         const int fd = open("/app0/.lo-write-test", O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (fd >= 0)
         {
             writable = write(fd, "1", 1) == 1;
+            if (!writable) error = errno;
             close(fd);
             unlink("/app0/.lo-write-test");
         }
+        else error = errno;
+    }
+    std::snprintf(g_mountDescription, sizeof(g_mountDescription), "/app0 test write %s",
+        forced ? "skipped" : writable ? "ok" : "failed");
+    if (error)
+    {
+        const size_t used = std::strlen(g_mountDescription);
+        std::snprintf(g_mountDescription + used, sizeof(g_mountDescription) - used, " errno=%d", error);
     }
     if (writable) return "/app0";
     g_fallback = true;

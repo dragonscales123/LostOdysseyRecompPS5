@@ -17,12 +17,11 @@ std::filesystem::path TitleDirectory();
 // Where the title writes: /app0 when it can, else FallbackDirectory. An
 // install on an external drive (/mnt/ext1/...) ran with a /app0 nothing could
 // be written to: no boot.txt, logs, settings or saves. Decided once, at the
-// first call (the first boot.txt line), by statfs (read-only mount) and a test
-// write; /app0/LO_TEST_READONLY containing 1 forces the fallback for testing.
+// first call (the first boot.txt line), by a test write; /app0/LO_TEST_READONLY containing 1 forces the fallback for testing.
 const char* WritableDirectory();
 inline constexpr const char* FallbackDirectory = "/data/LostOdysseyRecomp";
 bool UsingFallbackDirectory();
-// How /app0 is mounted (filesystem, source, flags), for boot.txt and the log.
+// The test write's result (and errno), for boot.txt and the log.
 const char* TitleMountDescription();
 // When the fallback is in use: copies the title folder's save, profile and
 // settings.ini into it the first time (a read-only folder can still hold saves
