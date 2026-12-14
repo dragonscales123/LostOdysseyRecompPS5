@@ -12,12 +12,11 @@ discs): boots to the title menu in about 3 s, plays movies, field and battles
 render fully, saves and overwrites saves, changes from disc 1 to 2, 2 to 3 and
 3 to 4 with no issues after the switch. 120 FPS at 2560x1440
 on a 120 Hz display (60 FPS on 60 Hz), HDR10 output with calibration. A
-playthrough from the start has reached disc 4: multi-hour sessions with many
+playthrough from the start has reached the ending: multi-hour sessions with many
 area loads, battles and cutscenes ran without a crash or freeze, with the
 title heap steady at about 0.5-0.7 GiB. Known: a few seconds at about 70-80
 FPS at the start of a battle (CPU-bound: the game's main thread waits on locks
-its loading threads hold; see `LO_CS_SPIN` below). Disc 4 is being played
-through.
+its loading threads hold; see `LO_CS_SPIN` below).
 
 ## What the port changes
 
@@ -78,6 +77,19 @@ entry points cannot be linked into a title):
    `cache/`. By hand, the pack is the one whose contract
    `LoShaderPackTool contract image_disc1.bin` prints, from upstream's
    `shader-packs` release; `ps5/update.sh` fetches it too.
+
+## Where the title writes
+
+The title reads its installed files (`game`, `shaders`, `cache`) from its own
+folder, `/app0`. It writes saves, `profile`, `settings.ini`, `logs` and
+`boot.txt` there too when it can. The first `boot.txt` line decides that with
+a test write (`statfs` isn't exported to titles). An install on an external
+M.2 drive ran with an `/app0` it could not write to, so if the test write
+fails, those go to `/data/LostOdysseyRecomp` instead (`os::ps5::WritableDirectory`).
+The first time, the folder's `save`, `profile` and `settings.ini` are copied
+over, and a notification says where files go. `boot.txt` and the log's
+`title folder:` line give the test write's result and errno. A file
+`/app0/LO_TEST_READONLY` containing `1` forces the fallback for testing.
 
 ## Version numbers
 
