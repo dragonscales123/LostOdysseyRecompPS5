@@ -20,9 +20,9 @@ You need your own copy of the game. This repository contains no game data, no sh
 
 ## Status
 
-**Beta**, version **1.002.066** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. Play on the developer's console has reached disc 4, the last disc, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
+**Beta**, version **1.002.067** ([latest release](https://github.com/dragonscales123/LostOdysseyRecompPS5/releases/latest)), based on LostOdysseyRecomp **v1.2.0**. The port has moved from alpha to beta: everything needed to play is in place, and every crash and freeze found so far is fixed. The developer has finished the game on the console, all four discs, and a player on firmware 13.42 reports finishing all four discs on build 50. What is left is testing on more consoles, so bug reports are the most useful help right now ([how to report](#reporting-a-bug)).
 
-Tested on firmware 13.60 (discs 1-3, disc 4 in progress) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
+Tested on firmware 13.60 (all four discs, played to the ending) and reported working on 13.42 (all four discs), with the USA/Europe four-disc set.
 
 | Area | State |
 | :--- | :--- |
@@ -35,15 +35,20 @@ Tested on firmware 13.60 (discs 1-3, disc 4 in progress) and reported working on
 | Controller | DualSense, with PlayStation button prompts |
 | Settings menu | The original game's menu look, HD and European fonts, more languages and button icon sets (from upstream v1.1.0) |
 | Cheats | Debug menu cheats (L1+R1), including Restore HP / MP on save and Full heal after every action in battle; items given with the cheats show up in the item menu and the sell screen |
-| Long play | Played from the start through to disc 4: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
+| Long play | Played from the start to the ending: multi-hour sessions with many area loads, battles and cutscenes, without a crash or freeze |
 | Known issues | A few seconds at about 70-80 FPS at the start of a battle |
-| In progress | Disc 4 (reached, being played through) |
 
-### Progress: disc 4 reached
+### Progress: finished
 
-A full playthrough on the developer's console has reached disc 4, the last disc. The switch from disc 3 to disc 4 went through with no issues, like the two before it, and play continues on disc 4.
+A full playthrough on the developer's console has reached the ending: all four discs, every disc change, with no crash or freeze along the way.
 
-### Latest: 1.002.066
+### Latest: 1.002.067
+
+- **Installs on an external drive now save.** A game installed on an external M.2 drive (for example `/mnt/ext1/data/homebrew/PPSA99212`) ran, but couldn't write to its own folder: no saves, settings, logs or `boot.txt`. When the game finds its folder can't be written to, it now keeps saves, settings, logs and `boot.txt` in **`/data/LostOdysseyRecomp`** on the internal drive. A notification says so at startup. The first time, it copies over any saves and settings already in the game folder.
+- **More TAA floor flicker fixed** in disc 4 battles.
+- Same shader pack and `ps5-env.txt` as before. Replace `eboot.bin` and `sce_sys/param.json`.
+
+### 1.002.066
 
 - **No more floor flicker with TAA in disc 3 battles.** With Anti-aliasing set to TAA, the floor right in front of the camera flickered in some battles. The light passes drawn over the floor now line up with TAA. If you'd switched to SMAA because of it, you can go back to TAA.
 - Same shader pack and `ps5-env.txt` as before. Replace `eboot.bin` and `sce_sys/param.json`.
@@ -187,6 +192,7 @@ Open an issue and attach:
 
 - the newest log from `/data/homebrew/PPSA99212/logs/`,
 - `/data/homebrew/PPSA99212/boot.txt` if the game crashed or went back to the home screen,
+- if the game told you at startup that its folder can't be written to (an external drive install), take both from `/data/LostOdysseyRecomp/` instead,
 - the build number from the stats overlay (Graphics → Performance overlay), and which disc and area you were in.
 
 ### Building from source
