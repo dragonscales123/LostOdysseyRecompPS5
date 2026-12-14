@@ -15,6 +15,8 @@
 #include <ps5platform/heap.h>
 #include <ps5platform/kernel.h>
 #include <unistd.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
 #include <pthread.h>
 #include <atomic>
 #include <chrono>
@@ -52,16 +54,110 @@ void Notify(const char* text)
     (void)sceKernelSendNotificationRequest(0, &request, sizeof(request), 0);
 }
 
+namespace
+{
+char g_mountDescription[256] = "unknown";
+bool g_fallback = false;
+
+const char* ChooseWritableDirectory()
+{
+    bool readOnly = false;
+    struct statfs info{};
+    if (statfs("/app0", &info) == 0)
+    {
+        readOnly = (info.f_flags & MNT_RDONLY) != 0;
+        std::snprintf(g_mountDescription, sizeof(g_mountDescription), "%s from %s flags=0x%llx%s", info.f_fstypename,
+            info.f_mntfromname, (unsigned long long)info.f_flags, readOnly ? " (read-only)" : "");
+    }
+    else
+        std::snprintf(g_mountDescription, sizeof(g_mountDescription), "statfs failed errno=%d", errno);
+    bool forced = false;
+    if (const int fd = open("/app0/LO_TEST_READONLY", O_RDONLY); fd >= 0)
+    {
+        char value = 0;
+        forced = read(fd, &value, 1) == 1 && value == '1';
+        close(fd);
+    }
+    bool writable = false;
+    if (!readOnly && !forced)
+    {
+        const int fd = open("/app0/.lo-write-test", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd >= 0)
+        {
+            writable = write(fd, "1", 1) == 1;
+            close(fd);
+            unlink("/app0/.lo-write-test");
+        }
+    }
+    if (writable) return "/app0";
+    g_fallback = true;
+    mkdir(FallbackDirectory, 0777);
+    std::strncat(g_mountDescription, forced ? "; fallback forced by LO_TEST_READONLY" : "; not writable",
+        sizeof(g_mountDescription) - std::strlen(g_mountDescription) - 1);
+    return FallbackDirectory;
+}
+}
+
+const char* WritableDirectory()
+{
+    static const char* directory = ChooseWritableDirectory();
+    return directory;
+}
+
+bool UsingFallbackDirectory()
+{
+    (void)WritableDirectory();
+    return g_fallback;
+}
+
+const char* TitleMountDescription()
+{
+    (void)WritableDirectory();
+    return g_mountDescription;
+}
+
+void PrepareFallbackDirectory()
+{
+    if (!UsingFallbackDirectory()) return;
+    namespace fs = std::filesystem;
+    const fs::path to = FallbackDirectory;
+    std::error_code ec;
+    for (const char* name : {"save", "profile", "settings.ini"})
+    {
+        const fs::path source = fs::path("/app0") / name;
+        if (fs::exists(to / name, ec) || !fs::exists(source, ec)) continue;
+        fs::copy(source, to / name, fs::copy_options::recursive, ec);
+        char line[256];
+        std::snprintf(line, sizeof(line), "fallback: copied %s from the title folder%s", name, ec ? " (failed)" : "");
+        Breadcrumb(line);
+    }
+    char text[256];
+    std::snprintf(text, sizeof(text),
+        "Lost Odyssey: the game's folder can't be written to.\nSaves, settings and logs are kept in %s.",
+        FallbackDirectory);
+    Notify(text);
+}
+
 void Breadcrumb(const char* line)
 {
     static bool started = false;
     const int flags = O_WRONLY | O_CREAT | (started ? O_APPEND : O_TRUNC);
+    const bool first = !started;
     started = true;
-    const int fd = open("/app0/boot.txt", flags, 0666);
+    char path[96];
+    std::snprintf(path, sizeof(path), "%s/boot.txt", WritableDirectory());
+    const int fd = open(path, flags, 0666);
     if (fd >= 0)
     {
         (void)write(fd, line, std::strlen(line));
         (void)write(fd, "\n", 1);
+        if (first)
+        {
+            char mount[384];
+            std::snprintf(mount, sizeof(mount), "title folder: %s; writing to %s\n", g_mountDescription,
+                WritableDirectory());
+            (void)write(fd, mount, std::strlen(mount));
+        }
         (void)close(fd);
     }
     char text[512];

@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#if LO_PLATFORM_PS5
+#include <os/ps5_title.h>
+#endif
 
 #ifdef _WIN32
 #include <io.h>
@@ -64,7 +67,7 @@ namespace os::user_paths
     inline std::filesystem::path ConfigDir(const std::filesystem::path& executableDirectory = {})
     {
 #if LO_PLATFORM_PS5
-        return g_executableDirectory;
+        return os::ps5::WritableDirectory(); // /app0 unless it cannot be written
 #elif defined(_WIN32)
         return executableDirectory.empty() ? std::filesystem::current_path() : executableDirectory;
 #elif LO_PLATFORM_ANDROID
@@ -98,7 +101,7 @@ namespace os::user_paths
     inline std::filesystem::path StateDir(const std::filesystem::path& executableDirectory = {})
     {
 #if LO_PLATFORM_PS5
-        return g_executableDirectory;
+        return os::ps5::WritableDirectory(); // /app0 unless it cannot be written
 #elif defined(_WIN32)
         return executableDirectory.empty() ? std::filesystem::current_path() : executableDirectory;
 #elif LO_PLATFORM_ANDROID
@@ -150,13 +153,21 @@ namespace os::user_paths
 
     inline std::filesystem::path ProfileDir()
     {
+#if LO_PLATFORM_PS5
+        return detail::EnvironmentPath("LO_PROFILE_DIR", std::filesystem::path(os::ps5::WritableDirectory()) / "profile");
+#else
         return detail::EnvironmentPath("LO_PROFILE_DIR",
             UsePortableLayout() ? std::filesystem::path("profile") : DataDir() / "profile");
+#endif
     }
 
     inline std::filesystem::path SaveDir()
     {
+#if LO_PLATFORM_PS5
+        return detail::EnvironmentPath("LO_SAVE_DIR", std::filesystem::path(os::ps5::WritableDirectory()) / "save");
+#else
         return detail::EnvironmentPath("LO_SAVE_DIR",
             (UsePortableLayout() ? std::filesystem::current_path() : DataDir()) / "save");
+#endif
     }
 }

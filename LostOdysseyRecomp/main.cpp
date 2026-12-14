@@ -370,6 +370,7 @@ int main(int argc, char* argv[])
 #endif
 #if LO_PLATFORM_PS5
     os::ps5::Breadcrumb("main: paths");
+    os::ps5::PrepareFallbackDirectory();
 #endif
     os::user_paths::Initialize(executableDirectory);
 #if !LO_PLATFORM_ANDROID
@@ -467,6 +468,7 @@ int main(int argc, char* argv[])
     }
 #if LO_PLATFORM_PS5
     os::ps5::Breadcrumb("main: log file handled");
+    LOG_NOTICE("title folder: {}; writing to {}", os::ps5::TitleMountDescription(), os::ps5::WritableDirectory());
 #endif
     if (compactGameData)
         return CompactGameDataCommand(FindGameRoot(executableDirectory, explicitGamePath).root);

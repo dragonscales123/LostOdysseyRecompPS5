@@ -10,8 +10,24 @@
 namespace os::ps5
 {
 // The title's own folder while it runs: /data/homebrew/<TITLE_ID>/ mounted at
-// /app0. Writable, and what the console's FTP server shows.
+// /app0, and what the console's FTP server shows. The installed files (game,
+// shaders, cache) are read from here.
 std::filesystem::path TitleDirectory();
+
+// Where the title writes: /app0 when it can, else FallbackDirectory. An
+// install on an external drive (/mnt/ext1/...) ran with a /app0 nothing could
+// be written to: no boot.txt, logs, settings or saves. Decided once, at the
+// first call (the first boot.txt line), by statfs (read-only mount) and a test
+// write; /app0/LO_TEST_READONLY containing 1 forces the fallback for testing.
+const char* WritableDirectory();
+inline constexpr const char* FallbackDirectory = "/data/LostOdysseyRecomp";
+bool UsingFallbackDirectory();
+// How /app0 is mounted (filesystem, source, flags), for boot.txt and the log.
+const char* TitleMountDescription();
+// When the fallback is in use: copies the title folder's save, profile and
+// settings.ini into it the first time (a read-only folder can still hold saves
+// copied in by FTP), and shows a notification saying where files now go.
+void PrepareFallbackDirectory();
 
 // Run first in main: standard error to klog (and the console's debug output),
 // the IEEE floating-point state other x86-64 systems start in (a title starts
